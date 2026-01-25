@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #d2467e;
+  --color-gold: #d4af37;
+  --color-background-light: #fafaf9;
+  --color-background-dark: #18181b;
+  --color-soft-rose: #fdf2f5;
+
+  --font-display: "Noto Serif", serif;
+  --font-sans: "Noto Sans", sans-serif;
+
+  --radius-default: 0.5rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+}
+
+@layer base {
+  body {
+    @apply font-sans bg-background-light dark:bg-background-dark text-gray-900 dark:text-gray-100 transition-colors duration-300;
+  }
+}
+
+.serif-text {
+  @apply font-display;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.dark .glass-card {
+  background: rgba(24, 24, 27, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.shimmer-text {
+  background: linear-gradient(to right, #d4af37 20%, #f9e29f 40%, #f9e29f 60%, #d4af37 80%);
+  background-size: 200% auto;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 3s linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: 200% center;
+  }
+}
+
+.scan-line {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #d2467e, transparent);
+  box-shadow: 0 0 15px #d2467e;
+}
+
+.luminous-shadow {
+  box-shadow: 0 10px 30px rgba(210, 70, 126, 0.12);
+}
+
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 200, 'GRAD' 0, 'opsz' 24;
+}

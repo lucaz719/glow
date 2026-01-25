@@ -1,0 +1,216 @@
+import React, { useState, useRef } from 'react';
+import { Archive, MapPin, Truck, CheckCircle, Camera, Barcode, ArrowLeft, Loader2 } from 'lucide-react';
+import Webcam from 'react-webcam';
+import { useAppContext } from '../context/AppContext';
+import { useNavigate } from 'react-router-dom';
+
+const Recycling = () => {
+    const { addCredits, communityProgress } = useAppContext();
+    const navigate = useNavigate();
+    const [step, setStep] = useState(1);
+    const [selectedItems, setSelectedItems] = useState([]);
+    const [scanning, setScanning] = useState(false);
+    const [verifying, setVerifying] = useState(false);
+    const [scannedItems, setScannedItems] = useState([]);
+    const webcamRef = useRef(null);
+
+    // Mock Empty Products
+    const emptyProducts = [
+        { id: 1, name: "Hydrating Cleanser", brand: "CeraVe", size: "236ml" },
+        { id: 2, name: "Niacinamide Serum", brand: "The Ordinary", size: "30ml" }
+    ];
+
+    const toggleItem = (id) => {
+        if (selectedItems.includes(id)) {
+            setSelectedItems(selectedItems.filter(i => i !== id));
+        } else {
+            setSelectedItems([...selectedItems, id]);
+        }
+    };
+
+    const handleStartScan = () => {
+        setScanning(true);
+    };
+
+    const handleCapture = () => {
+        setVerifying(true);
+        // Simulate barcode processing
+        setTimeout(() => {
+            const currentItemIdx = scannedItems.length;
+            const itemToScan = emptyProducts.find(p => p.id === selectedItems[currentItemIdx]);
+
+            if (itemToScan) {
+                setScannedItems(prev => [...prev, itemToScan.id]);
+                addCredits(25, `Recycled: ${itemToScan.name}`, "recycling");
+            }
+
+            setVerifying(false);
+            if (scannedItems.length + 1 === selectedItems.length) {
+                setScanning(false);
+                setStep(3); // Move to completion/method selection
+            }
+        }, 1500);
+    };
+
+    return (
+        <div className="min-h-screen bg-black text-white p-6 pb-24 font-sans">
+            <div className="flex items-center gap-3 mb-6">
+                {step > 1 && !scanning && (
+                    <button onClick={() => setStep(step - 1)} className="p-2 hover:bg-white/10 rounded-full transition-colors">
+                        <ArrowLeft size={20} />
+                    </button>
+                )}
+                <h1 className="text-2xl font-bold font-display">Recycling Program</h1>
+            </div>
+
+            {/* Community Progress Snippet */}
+            <div className="mb-8 p-4 bg-green-500/10 border border-green-500/30 rounded-2xl flex items-center justify-between">
+                <div>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-green-500 mb-1">Community Impact</p>
+                    <p className="text-lg font-bold">{communityProgress.totalRecycled} <span className="text-sm font-normal text-gray-400">Bottles Saved</span></p>
+                </div>
+                <div className="size-12 rounded-full border-2 border-green-500/30 flex items-center justify-center relative">
+                    <span className="material-symbols-outlined text-green-500">eco</span>
+                    <div className="absolute inset-0 border-2 border-green-500 rounded-full border-t-transparent animate-spin-slow"></div>
+                </div>
+            </div>
+
+            {step === 1 && (
+                <>
+                    <p className="text-gray-400 mb-4">Select finished products to return.</p>
+                    <div className="space-y-4 mb-8">
+                        {emptyProducts.map(product => (
+                            <div
+                                key={product.id}
+                                onClick={() => toggleItem(product.id)}
+                                className={`p-4 rounded-xl border flex items-center justify-between cursor-pointer transition-colors ${selectedItems.includes(product.id)
+                                    ? 'bg-green-500/10 border-green-500 shadow-[0_0_15px_rgba(34,197,94,0.1)]'
+                                    : 'bg-white/5 border-white/10 hover:border-white/20'
+                                    }`}
+                            >
+                                <div className="flex items-center gap-4">
+                                    <div className="w-12 h-12 bg-gray-800 rounded-lg flex items-center justify-center border border-white/5">
+                                        <Archive size={20} className="text-gray-400" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-bold">{product.name}</h3>
+                                        <p className="text-xs text-gray-400">{product.brand} • {product.size}</p>
+                                    </div>
+                                </div>
+                                {selectedItems.includes(product.id) && <CheckCircle className="text-green-500" />}
+                            </div>
+                        ))}
+                    </div>
+
+                    <button
+                        disabled={selectedItems.length === 0}
+                        onClick={() => setStep(2)}
+                        className="w-full py-4 bg-green-600 hover:bg-green-500 text-white rounded-xl font-bold shadow-lg shadow-green-900/20 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        Verify Products (+25 Credits each)
+                    </button>
+                </>
+            )}
+
+            {step === 2 && (
+                <div className="flex flex-col items-center text-center">
+                    {!scanning ? (
+                        <>
+                            <div className="size-32 bg-green-500/10 rounded-full flex items-center justify-center mb-6 border border-green-500/20">
+                                <Barcode size={48} className="text-green-500" />
+                            </div>
+                            <h2 className="text-xl font-bold mb-2">Scan-to-Verify</h2>
+                            <p className="text-gray-400 mb-8 max-w-[280px]">Scan the product barcode to authenticate and earn your recycling rewards.</p>
+                            <button
+                                onClick={handleStartScan}
+                                className="w-full py-4 bg-white text-black rounded-xl font-bold flex items-center justify-center gap-2 transition-all active:scale-95"
+                            >
+                                <Camera size={20} /> Open Scanner
+                            </button>
+                        </>
+                    ) : (
+                        <div className="fixed inset-0 bg-black z-50 flex flex-col p-6">
+                            <div className="flex justify-between items-center mb-6">
+                                <button onClick={() => setScanning(false)} className="size-10 bg-white/10 rounded-full flex items-center justify-center"><ArrowLeft size={18} /></button>
+                                <span className="bg-white/10 px-4 py-1.5 rounded-full text-xs font-bold tracking-widest text-white/70">VERIFYING {scannedItems.length + 1}/{selectedItems.length}</span>
+                                <div className="size-10"></div>
+                            </div>
+
+                            <div className="flex-1 relative rounded-3xl overflow-hidden border border-white/10 bg-zinc-900 mb-8">
+                                <Webcam
+                                    audio={false}
+                                    ref={webcamRef}
+                                    screenshotFormat="image/jpeg"
+                                    className="h-full w-full object-cover"
+                                    videoConstraints={{ facingMode: "environment" }}
+                                />
+                                <div className="absolute inset-0 flex items-center justify-center">
+                                    <div className="w-64 h-32 border-2 border-green-500/50 rounded-lg relative overflow-hidden">
+                                        <div className="absolute top-0 left-0 right-0 h-0.5 bg-green-500 animate-scan"></div>
+                                    </div>
+                                </div>
+                                {verifying && (
+                                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center gap-4">
+                                        <Loader2 className="animate-spin text-green-500" size={32} />
+                                        <p className="font-bold tracking-widest text-xs">PROCESSING BARCODE...</p>
+                                    </div>
+                                )}
+                            </div>
+
+                            <button
+                                onClick={handleCapture}
+                                disabled={verifying}
+                                className="w-full py-4 bg-green-600 text-white rounded-2xl font-bold shadow-xl active:scale-95 disabled:opacity-50 transition-all"
+                            >
+                                Scan Barcode
+                            </button>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {step === 3 && (
+                <>
+                    <div className="flex flex-col items-center text-center mb-8 bg-green-500/5 p-6 rounded-3xl border border-green-500/10">
+                        <div className="size-16 bg-green-500 rounded-full flex items-center justify-center mb-4 shadow-lg shadow-green-500/20">
+                            <CheckCircle size={32} className="text-white" />
+                        </div>
+                        <h2 className="text-xl font-bold mb-1">Products Verified!</h2>
+                        <p className="text-sm text-green-500 font-bold mb-4">+{selectedItems.length * 25} Credits Added to Wallet</p>
+                        <p className="text-xs text-gray-500">Helping the planet, one bottle at a time.</p>
+                    </div>
+
+                    <p className="text-gray-400 mb-4 text-sm font-bold uppercase tracking-widest">Select Return Method</p>
+                    <div className="space-y-4 mb-8">
+                        <div className="p-5 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 cursor-pointer flex items-center gap-4 transition-all">
+                            <div className="size-12 bg-green-500/10 rounded-xl flex items-center justify-center">
+                                <MapPin className="text-green-500" />
+                            </div>
+                            <div>
+                                <h3 className="font-bold">Drop-off Point</h3>
+                                <p className="text-xs text-gray-400">Find the nearest smart hub</p>
+                            </div>
+                        </div>
+                        <div className="p-5 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 cursor-pointer flex items-center gap-4 transition-all">
+                            <div className="size-12 bg-blue-500/10 rounded-xl flex items-center justify-center">
+                                <Truck className="text-blue-500" />
+                            </div>
+                            <div>
+                                <h3 className="font-bold">Mail-in Return</h3>
+                                <p className="text-xs text-gray-400">Generate free shipping label</p>
+                            </div>
+                        </div>
+                    </div>
+                    <button
+                        onClick={() => navigate('/wallet')}
+                        className="w-full py-4 bg-white text-black rounded-xl font-bold active:scale-95 transition-all shadow-xl"
+                    >
+                        View Wallet
+                    </button>
+                </>
+            )}
+        </div>
+    );
+};
+
+export default Recycling;

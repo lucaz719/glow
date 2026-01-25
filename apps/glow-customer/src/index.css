@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme {
+    --color-primary: #d2467e;
+    --color-accent-gold: #d4af37;
+    --color-background-light: #fafaf9;
+    --color-background-dark: #18181b;
+    --color-soft-rose: #eadde3;
+    --color-deep-berry: #191013;
+
+    --font-display: "Noto Serif", serif;
+    --font-sans: "Noto Sans", sans-serif;
+}
+
+@layer utilities {
+    .glass-nav {
+        @apply bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md border-t border-soft-rose dark:border-zinc-800;
+    }
+
+    .glass-header {
+        @apply bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md border-b border-primary/10;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+
+    .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+}
+
+@layer base {
+    body {
+        @apply bg-background-light dark:bg-background-dark text-deep-berry dark:text-gray-100 font-sans min-h-screen transition-colors duration-300;
+    }
+}
+
+.progress-ring-circle {
+    transition: stroke-dashoffset 0.35s;
+    transform: rotate(-90deg);
+    transform-origin: 50% 50%;
+}
+
+.material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.font-variation-fill {
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+@keyframes scan-laser {
+    0% {
+        top: 5%;
+        opacity: 0;
+    }
+
+    10% {
+        opacity: 1;
+    }
+
+    90% {
+        opacity: 1;
+    }
+
+    100% {
+        top: 95%;
+        opacity: 0;
+    }
+}
+
+.animate-scan {
+    animation: scan-laser 2s ease-in-out infinite;
+}

@@ -1,0 +1,9 @@
+node_modules/
+stitch_onboarding_verify_products/
+.DS_Store
+dist/
+build/
+.env
+.vscode/
+npm-debug.log
+yarn-error.log
