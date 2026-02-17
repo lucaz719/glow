@@ -59,25 +59,42 @@ const Home = () => {
                     </div>
                 </section>
 
-                {/* Community Impact Snippet */}
-                <section className="px-6 mt-4">
-                    <div className="bg-green-500/10 border border-green-500/20 rounded-2xl p-4 flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <div className="size-10 bg-green-500/20 rounded-lg flex items-center justify-center text-green-600">
-                                <Leaf size={20} />
+                {/* Next Task Widget */}
+                <section className="px-6 mb-6">
+                    <div
+                        onClick={() => navigate('/scheduler')}
+                        className="bg-indigo-600 rounded-3xl p-5 text-white shadow-lg shadow-indigo-600/20 flex items-center justify-between cursor-pointer active:scale-95 transition-all"
+                    >
+                        <div className="flex items-center gap-4">
+                            <div className="size-12 bg-white/20 rounded-2xl flex items-center justify-center">
+                                <span className="material-symbols-outlined text-white">dark_mode</span>
                             </div>
                             <div>
-                                <p className="text-[10px] font-bold uppercase tracking-widest text-green-600">Community Impact</p>
-                                <p className="text-sm font-bold dark:text-white">{communityProgress.totalRecycled} Bottles Recycled</p>
+                                <p className="text-[10px] font-bold uppercase tracking-widest opacity-80 mb-0.5">Next Task • 9:00 PM</p>
+                                <h3 className="text-lg font-bold">Night Retinol</h3>
                             </div>
                         </div>
-                        <button onClick={() => navigate('/recycling')} className="text-xs font-bold text-green-600 hover:underline">Join Loop</button>
+                        <span className="material-symbols-outlined">chevron_right</span>
+                    </div>
+                </section>
+
+                {/* Routine Checklist (Prioritized) */}
+                <section className="px-6 mb-8">
+                    <div className="flex items-center justify-between mb-4">
+                        <h3 className="font-display text-lg font-bold">Today's Routine</h3>
+                        <span className="text-xs font-bold text-primary px-2 py-1 bg-primary/10 rounded-full">3 / 5 Tasks</span>
+                    </div>
+                    <div className="space-y-3">
+                        <ChecklistItem icon="water_drop" name="Gentle Cleanser" phase="Morning Phase" checked={true} />
+                        <ChecklistItem icon="light_mode" name="Vitamin C Serum" phase="Morning Phase" checked={true} />
+                        <ChecklistItem icon="wb_sunny" name="SPF 50 Shield" phase="Morning Phase" checked={true} />
+                        <ChecklistItem icon="dark_mode" name="Night Retinol" phase="Evening Phase" checked={false} />
                     </div>
                 </section>
 
                 {/* Quick Actions Carousel */}
-                <section className="mt-6">
-                    <h3 className="font-display text-lg font-bold px-6 mb-4">Quick Actions</h3>
+                <section className="mb-8">
+                    <h3 className="font-display text-lg font-bold px-6 mb-4">Quick Tools</h3>
                     <div className="flex overflow-x-auto gap-4 px-6 pb-4 snap-x no-scrollbar">
                         <div onClick={() => navigate('/scan')} className="flex-none w-32 aspect-square rounded-xl border border-soft-rose dark:border-zinc-800 bg-white dark:bg-zinc-900 flex flex-col items-center justify-center gap-2 shadow-sm snap-center active:scale-95 transition-transform cursor-pointer">
                             <div className="size-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
@@ -106,17 +123,19 @@ const Home = () => {
                     </div>
                 </section>
 
-                {/* Routine Checklist */}
-                <section className="px-6 mt-6">
-                    <div className="flex items-center justify-between mb-4">
-                        <h3 className="font-display text-lg font-bold">Today's Routine</h3>
-                        <span className="text-xs font-bold text-primary px-2 py-1 bg-primary/10 rounded-full">3 / 5 Tasks</span>
-                    </div>
-                    <div className="space-y-3">
-                        <ChecklistItem icon="water_drop" name="Gentle Cleanser" phase="Morning Phase" checked={true} />
-                        <ChecklistItem icon="light_mode" name="Vitamin C Serum" phase="Morning Phase" checked={true} />
-                        <ChecklistItem icon="wb_sunny" name="SPF 50 Shield" phase="Morning Phase" checked={true} />
-                        <ChecklistItem icon="dark_mode" name="Night Retinol" phase="Evening Phase" checked={false} />
+                {/* Community Impact Snippet */}
+                <section className="px-6 mb-4">
+                    <div className="bg-green-500/10 border border-green-500/20 rounded-2xl p-4 flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                            <div className="size-10 bg-green-500/20 rounded-lg flex items-center justify-center text-green-600">
+                                <Leaf size={20} />
+                            </div>
+                            <div>
+                                <p className="text-[10px] font-bold uppercase tracking-widest text-green-600">Community Impact</p>
+                                <p className="text-sm font-bold dark:text-white">{communityProgress.totalRecycled} Bottles Recycled</p>
+                            </div>
+                        </div>
+                        <button onClick={() => navigate('/recycling')} className="text-xs font-bold text-green-600 hover:underline">Join Loop</button>
                     </div>
                 </section>
             </main>
@@ -135,7 +154,7 @@ const Home = () => {
                     <span className="material-symbols-outlined fill-1">home</span>
                     <span className="text-[10px] font-bold">Home</span>
                 </button>
-                <button onClick={() => navigate('/onboarding')} className="flex flex-col items-center gap-1 text-gray-400 hover:text-primary transition-colors">
+                <button onClick={() => navigate('/profile')} className="flex flex-col items-center gap-1 text-gray-400 hover:text-primary transition-colors">
                     <span className="material-symbols-outlined">analytics</span>
                     <span className="text-[10px] font-bold">Profile</span>
                 </button>

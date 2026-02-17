@@ -1,24 +1,19 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { Sparkles, Trophy, Calendar, Share2, ArrowLeft, Star, Zap, Users, Gift } from 'lucide-react';
+import PageHeader from '../components/layout/PageHeader';
 
 export default function Earn() {
+    const navigate = useNavigate();
+
     return (
-        <div className="min-h-screen bg-background-light dark:bg-background-dark font-sans text-[#191013] dark:text-gray-100 pb-24">
-            {/* Top App Bar */}
-            <div className="sticky top-0 z-50 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md px-4 py-4 flex items-center justify-between border-b border-primary/10">
-                <Link to="/wallet" className="flex items-center justify-center size-10 rounded-full hover:bg-primary/10 transition-colors">
-                    <span className="material-symbols-outlined text-[#191013] dark:text-gray-100">arrow_back_ios_new</span>
-                </Link>
-                <h2 className="font-display text-xl font-bold text-center">Earn Credits</h2>
-                <div className="flex items-center justify-center size-10 rounded-full hover:bg-primary/10 transition-colors">
-                    <span className="material-symbols-outlined text-[#191013] dark:text-gray-100">help</span>
-                </div>
-            </div>
+        <div className="min-h-screen pb-24 bg-background-light dark:bg-background-dark font-sans text-[#191013] dark:text-gray-100 transition-colors">
+            <PageHeader title="Earn Credits" />
 
             <div className="max-w-md mx-auto">
                 {/* Stats Section */}
                 <div className="p-4">
-                    <div className="flex flex-col gap-2 rounded-xl p-8 bg-white dark:bg-card-dark border border-primary/5 shadow-sm relative overflow-hidden">
+                    <div className="flex flex-col gap-2 rounded-xl p-8 bg-white dark:bg-zinc-900 border border-primary/5 shadow-sm relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 blur-2xl"></div>
                         <p className="text-primary font-medium tracking-wide uppercase text-xs z-10">Your Glow Balance</p>
                         <div className="flex items-baseline gap-2 z-10">
@@ -34,7 +29,7 @@ export default function Earn() {
                         <h3 className="font-display text-lg font-bold">Current Milestones</h3>
                         <button className="text-xs font-semibold text-primary uppercase tracking-wider hover:underline">View All</button>
                     </div>
-                    <div className="flex flex-col gap-4 bg-white dark:bg-[#1a1516] p-4 rounded-xl shadow-sm border border-black/5">
+                    <div className="flex flex-col gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl shadow-sm border border-black/5">
                         <div className="flex flex-col gap-3">
                             <div className="flex gap-6 justify-between items-center">
                                 <div className="flex items-center gap-2">
@@ -75,7 +70,7 @@ export default function Earn() {
                         </div>
 
                         {/* Small Card 1 */}
-                        <Link to="/" className="flex flex-col justify-between p-4 rounded-xl bg-white dark:bg-card-dark border border-primary/5 shadow-sm hover:shadow-md transition-shadow">
+                        <Link to="/" className="flex flex-col justify-between p-4 rounded-xl bg-white dark:bg-zinc-900 border border-primary/5 shadow-sm hover:shadow-md transition-shadow">
                             <div className="flex justify-between items-start mb-4">
                                 <div className="size-10 rounded-lg bg-primary/10 flex items-center justify-center">
                                     <span className="material-symbols-outlined text-primary">spa</span>
@@ -89,7 +84,7 @@ export default function Earn() {
                         </Link>
 
                         {/* Small Card 2 */}
-                        <div className="flex flex-col justify-between p-4 rounded-xl bg-white dark:bg-card-dark border border-primary/5 shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+                        <div onClick={() => navigate('/recycling')} className="flex flex-col justify-between p-4 rounded-xl bg-white dark:bg-zinc-900 border border-primary/5 shadow-sm hover:shadow-md transition-shadow cursor-pointer">
                             <div className="flex justify-between items-start mb-4">
                                 <div className="size-10 rounded-lg bg-primary/10 flex items-center justify-center">
                                     <span className="material-symbols-outlined text-primary">recycling</span>
@@ -103,7 +98,7 @@ export default function Earn() {
                         </div>
 
                         {/* Medium Card - Educational */}
-                        <div className="col-span-2 flex items-center gap-4 p-4 rounded-xl bg-white dark:bg-[#1a1516] border border-black/5 shadow-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
+                        <div className="col-span-2 flex items-center gap-4 p-4 rounded-xl bg-white dark:bg-zinc-900 border border-black/5 shadow-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
                             <div className="size-16 shrink-0 rounded-lg overflow-hidden bg-gray-200">
                                 <div className="w-full h-full bg-cover bg-center" style={{ backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuBWDL4pn1lEi-SD3WA36l9UwG56sWkkhONvgqzGMzLJgnYEOPF_e9HN_5LI8k2sOS2EMU8lOBoTujmrCEjajGD9i49i2MGuZ7EoC2eudZTH4WTF123emuoBPZCY6Vlk4m7mkKDSHYZSOMo7lkKwaGizTlc-mlIZN_DnAG171HT3czeC_jRL-3zWTyjwCR9CECLuphFFtijFiJSziW0Ie5Ot6v-jtwNG1psi_4yGpLr6OogOMYZzua3Ood5KblkUjtd4ZTFXm5TRgXkN")' }}></div>
                             </div>
@@ -121,7 +116,7 @@ export default function Earn() {
                         </div>
 
                         {/* Log Skin Photo */}
-                        <Link to="/scan" className="col-span-2 flex items-center gap-4 p-4 rounded-xl bg-white dark:bg-card-dark border border-primary/5 shadow-sm hover:shadow-md transition-shadow">
+                        <Link to="/scan" className="col-span-2 flex items-center gap-4 p-4 rounded-xl bg-white dark:bg-zinc-900 border border-primary/5 shadow-sm hover:shadow-md transition-shadow">
                             <div className="size-12 rounded-full bg-primary flex items-center justify-center shrink-0">
                                 <span className="material-symbols-outlined text-white text-2xl">add_a_photo</span>
                             </div>
@@ -138,12 +133,37 @@ export default function Earn() {
             </div>
 
             {/* Floating Action Hint */}
-            <div className="fixed bottom-6 left-1/2 -translate-x-1/2 w-[calc(100%-48px)] max-w-xs z-40">
+            <div className="fixed bottom-24 left-1/2 -translate-x-1/2 w-[calc(100%-48px)] max-w-xs z-40">
                 <div className="bg-primary/95 text-white px-4 py-2 rounded-full shadow-lg flex items-center justify-center gap-2 animate-bounce">
                     <span className="material-symbols-outlined text-sm">timer</span>
                     <span className="text-[10px] font-bold tracking-wide uppercase">2x Weekend Bonus Active!</span>
                 </div>
             </div>
+
+            {/* Bottom Nav Bar */}
+            <nav className="fixed bottom-0 left-0 right-0 h-20 glass-nav px-8 flex items-center justify-between z-50">
+                <button onClick={() => navigate('/')} className="flex flex-col items-center gap-1 text-gray-400">
+                    <span className="material-symbols-outlined">home</span>
+                    <span className="text-[10px] font-bold">Home</span>
+                </button>
+                <button onClick={() => navigate('/profile')} className="flex flex-col items-center gap-1 text-gray-400">
+                    <span className="material-symbols-outlined">analytics</span>
+                    <span className="text-[10px] font-bold">Profile</span>
+                </button>
+                <div className="relative -top-6">
+                    <button onClick={() => navigate('/scan')} className="size-14 rounded-full bg-primary shadow-xl shadow-primary/40 flex items-center justify-center text-white active:scale-95 transition-transform">
+                        <span className="material-symbols-outlined text-3xl">add</span>
+                    </button>
+                </div>
+                <button onClick={() => navigate('/marketplace')} className="flex flex-col items-center gap-1 text-gray-400">
+                    <span className="material-symbols-outlined">shopping_bag</span>
+                    <span className="text-[10px] font-bold">Shop</span>
+                </button>
+                <button onClick={() => navigate('/wallet')} className="flex flex-col items-center gap-1 text-gray-400">
+                    <span className="material-symbols-outlined font-variation-normal">account_balance_wallet</span>
+                    <span className="text-[10px] font-bold tracking-tight">Wallet</span>
+                </button>
+            </nav>
         </div>
     );
 }

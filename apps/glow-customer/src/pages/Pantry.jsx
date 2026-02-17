@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import PageHeader from '../components/layout/PageHeader';
 import DataProvider from '../services/data';
 
 // Helper to format raw data for UI
@@ -43,21 +44,9 @@ export default function Pantry() {
     }, []);
 
     return (
-        <div className="min-h-screen pb-24 bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 font-sans">
+        <div className="min-h-screen pb-24 bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 font-sans transition-colors">
             {/* Top Navigation Bar */}
-            <header className="sticky top-0 z-50 glass-header px-4 py-4">
-                <div className="flex items-center justify-between mx-auto">
-                    <div className="flex items-center gap-1">
-                        <span className="material-symbols-outlined text-primary text-2xl">shield_moon</span>
-                        <h1 className="font-display text-xl font-bold tracking-tight">Glow-Shield</h1>
-                    </div>
-                    <div className="flex gap-2">
-                        <button className="p-2 rounded-full hover:bg-primary/10 transition-colors">
-                            <span className="material-symbols-outlined">search</span>
-                        </button>
-                    </div>
-                </div>
-            </header>
+            <PageHeader title="Glow-Shield Pantry" />
 
             <main className="mx-auto">
                 {/* Dashboard Stats */}

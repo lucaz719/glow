@@ -1,28 +1,21 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { Search, ShoppingBag, Heart, Star, Filter, ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
+import PageHeader from '../components/layout/PageHeader';
 
 export default function Marketplace() {
+    const navigate = useNavigate();
+
     return (
-        <div className="min-h-screen bg-background-light dark:bg-background-dark font-sans text-gray-900 dark:text-gray-100 pb-20">
+        <div className="min-h-screen pb-24 bg-background-light dark:bg-background-dark font-sans text-gray-900 dark:text-gray-100 transition-colors">
+            <PageHeader title="Glow Market" rightElement={
+                <div className="bg-white dark:bg-gray-800 shadow-sm border border-[#F2D8B3]/30 px-3 py-1.5 rounded-full flex items-center gap-1.5">
+                    <span className="text-primary text-sm">✨</span>
+                    <p className="text-primary text-sm font-bold tracking-tight">2,450 Credits</p>
+                </div>
+            } />
+
             <div className="max-w-md mx-auto min-h-screen flex flex-col relative overflow-x-hidden">
-
-                {/* TopAppBar */}
-                <header className="sticky top-0 z-20 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md px-4 py-4">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <Link to="/" className="flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-rose-soft transition-colors cursor-pointer md:hidden">
-                                <span className="material-symbols-outlined text-primary text-sm">arrow_back_ios_new</span>
-                            </Link>
-                            <span className="material-symbols-outlined text-primary hidden md:block">spa</span>
-                            <h1 className="text-2xl font-display font-bold text-plum dark:text-pink-200">Marketplace</h1>
-                        </div>
-                        <div className="bg-white dark:bg-gray-800 shadow-sm border border-[#F2D8B3]/30 px-3 py-1.5 rounded-full flex items-center gap-1.5">
-                            <span className="text-primary text-sm">✨</span>
-                            <p className="text-primary text-sm font-bold tracking-tight">2,450 Credits</p>
-                        </div>
-                    </div>
-                </header>
-
                 {/* Category Tabs */}
                 <nav className="px-4 mt-2">
                     <div className="flex border-b border-gray-200 dark:border-gray-700 overflow-x-auto no-scrollbar gap-6">
@@ -120,25 +113,25 @@ export default function Marketplace() {
                     </div>
                 </main>
 
-                {/* Bottom Navigation Bar */}
-                <div className="sticky bottom-0 w-full bg-white/90 dark:bg-[#2a1e2a]/90 backdrop-blur-md border-t border-rose-soft/30 px-6 py-3 flex justify-between items-center z-50">
-                    <Link to="/" className="flex flex-col items-center gap-1 text-[#8e576d] dark:text-rose-soft/50 opacity-60 hover:opacity-100 transition-opacity">
-                        <span className="material-symbols-outlined">home</span>
-                        <span className="text-[10px] font-bold">Home</span>
-                    </Link>
-                    <Link to="/wallet" className="flex flex-col items-center gap-1 text-[#8e576d] dark:text-rose-soft/50 opacity-60 hover:opacity-100 transition-opacity">
-                        <span className="material-symbols-outlined">account_balance_wallet</span>
-                        <span className="text-[10px] font-bold">Wallet</span>
-                    </Link>
-                    <div className="flex flex-col items-center gap-1 text-primary scale-110">
+                {/* Navigation Bar */}
+                <nav className="sticky bottom-0 w-full bg-white/90 dark:bg-[#2a1e2a]/90 backdrop-blur-md border-t border-rose-soft/30 px-6 py-3 flex justify-between items-center z-50">
+                    <button onClick={() => navigate('/')} className="flex flex-col items-center gap-1 text-gray-400">
+                        <span className="material-symbols-outlined font-variation-normal">home</span>
+                        <span className="text-[10px] font-bold tracking-tight">Home</span>
+                    </button>
+                    <button onClick={() => navigate('/wallet')} className="flex flex-col items-center gap-1 text-gray-400">
+                        <span className="material-symbols-outlined font-variation-normal">account_balance_wallet</span>
+                        <span className="text-[10px] font-bold tracking-tight">Wallet</span>
+                    </button>
+                    <button className="flex flex-col items-center gap-1 text-primary scale-110">
                         <span className="material-symbols-outlined fill-1">local_mall</span>
-                        <span className="text-[10px] font-bold">Shop</span>
-                    </div>
-                    <Link to="/profile" className="flex flex-col items-center gap-1 text-[#8e576d] dark:text-rose-soft/50 opacity-60 hover:opacity-100 transition-opacity">
-                        <span className="material-symbols-outlined">person</span>
-                        <span className="text-[10px] font-bold">Profile</span>
-                    </Link>
-                </div>
+                        <span className="text-[10px] font-bold tracking-tight">Shop</span>
+                    </button>
+                    <button onClick={() => navigate('/profile')} className="flex flex-col items-center gap-1 text-gray-400">
+                        <span className="material-symbols-outlined font-variation-normal">person</span>
+                        <span className="text-[10px] font-bold tracking-tight">Profile</span>
+                    </button>
+                </nav>
             </div>
         </div>
     );

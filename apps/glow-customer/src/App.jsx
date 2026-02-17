@@ -16,6 +16,7 @@ const Marketplace = React.lazy(() => import('./pages/Marketplace'));
 const Earn = React.lazy(() => import('./pages/Earn'));
 const Search = React.lazy(() => import('./pages/Search'));
 const Notifications = React.lazy(() => import('./pages/Notifications'));
+const Profile = React.lazy(() => import('./pages/Profile'));
 
 import { ThemeProvider } from './context/ThemeContext';
 
@@ -38,6 +39,7 @@ function App() {
             <Route path="/earn" element={<Earn />} />
             <Route path="/search" element={<Search />} />
             <Route path="/notifications" element={<Notifications />} />
+            <Route path="/profile" element={<Profile />} />
           </Routes>
         </Suspense>
         {/* <Navbar /> */}
