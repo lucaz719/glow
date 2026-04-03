@@ -16,9 +16,25 @@
 }
 
 @layer base {
+
+  html,
+  body {
+    scroll-behavior: smooth;
+  }
+
   body {
     @apply font-sans bg-background-light dark:bg-background-dark text-gray-900 dark:text-gray-100 transition-colors duration-300;
+    min-height: 100vh;
   }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 .serif-text {

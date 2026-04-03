@@ -1,0 +1,332 @@
+{
+  "products": {
+    "p_1772009444159": {
+      "id": "p_1772009444159",
+      "name": "glow cream",
+      "brand": "glowlabs",
+      "price": 500,
+      "remainingStock": 100,
+      "image": "https://ui-avatars.com/api/?name=glow cream&background=random&size=200",
+      "batchId": "B-4153",
+      "status": "Active",
+      "scannedBy": []
+    }
+  },
+  "users": {
+    "user_john": {
+      "id": "user_john",
+      "name": "john",
+      "password": "john",
+      "credits": 5000,
+      "pantry": [],
+      "challenges": [],
+      "joinedAt": "2026-02-24T06:06:38.331Z"
+    }
+  },
+  "vendors": {
+    "vendor_1771913252511": {
+      "id": "vendor_1771913252511",
+      "name": "ecreams",
+      "email": "ecreams12@gmail.com",
+      "password": "ecreams",
+      "type": "Salon",
+      "location": "Pending Details",
+      "seats": 1
+    }
+  },
+  "vendorRequests": [],
+  "custodyRequests": [],
+  "notifications": {
+    "vendor_1771913252511": [
+      {
+        "id": "notif_1772009805820_0.5294283891269121",
+        "message": "New booking request from john for facial",
+        "type": "NEW_BOOKING",
+        "date": "2026-02-25T08:56:45.820Z",
+        "isRead": false
+      },
+      {
+        "id": "notif_1772007153727_0.24927725323877914",
+        "message": "New booking request from john for facial",
+        "type": "NEW_BOOKING",
+        "date": "2026-02-25T08:12:33.727Z",
+        "isRead": false
+      },
+      {
+        "id": "notif_1772006994458_0.47983755211788426",
+        "message": "New booking request from john for facial",
+        "type": "NEW_BOOKING",
+        "date": "2026-02-25T08:09:54.458Z",
+        "isRead": false
+      },
+      {
+        "id": "notif_1771918974982_0.6268041441375641",
+        "message": "New booking request from john for facial",
+        "type": "NEW_BOOKING",
+        "date": "2026-02-24T07:42:54.982Z",
+        "isRead": false
+      },
+      {
+        "id": "notif_1771913386493_0.9606418925473996",
+        "message": "New booking request from john for facial",
+        "type": "NEW_BOOKING",
+        "date": "2026-02-24T06:09:46.493Z",
+        "isRead": false
+      }
+    ],
+    "user_john": [
+      {
+        "id": "notif_1772009831880_0.04224932269823034",
+        "message": "Your facial appointment at ecreams has been marked as completed. Hope you loved it! ✨",
+        "type": "BOOKING_COMPLETED",
+        "date": "2026-02-25T08:57:11.880Z",
+        "isRead": false
+      },
+      {
+        "id": "notif_1772009817844_0.7409261822182805",
+        "message": "Your booking for facial at ecreams is accepted! Assigned Expert: Smith. Time: Wednesday, Feb 25 at 1:00 PM",
+        "type": "BOOKING_UPDATE",
+        "date": "2026-02-25T08:56:57.844Z",
+        "isRead": false
+      },
+      {
+        "id": "notif_1772007516212_0.419310632747938",
+        "message": "Your booking for facial at ecreams has been cancelled by the salon.",
+        "type": "BOOKING_CANCELLED",
+        "date": "2026-02-25T08:18:36.212Z",
+        "isRead": false
+      },
+      {
+        "id": "notif_1772007240246_0.7702947310312043",
+        "message": "Your facial appointment at ecreams has been marked as completed. Hope you loved it! ✨",
+        "type": "BOOKING_COMPLETED",
+        "date": "2026-02-25T08:14:00.246Z",
+        "isRead": false
+      },
+      {
+        "id": "notif_1772007171306_0.6102304314943724",
+        "message": "Your booking for facial at ecreams is accepted! Assigned Expert: Smith. Time: Saturday, Feb 28 at 10:00 AM",
+        "type": "BOOKING_UPDATE",
+        "date": "2026-02-25T08:12:51.306Z",
+        "isRead": false
+      },
+      {
+        "id": "notif_1772007005334_0.9619990179791958",
+        "message": "Your booking for facial at ecreams is accepted! Assigned Expert: Smith. Time: Friday, Feb 27 at 9:00 AM",
+        "type": "BOOKING_UPDATE",
+        "date": "2026-02-25T08:10:05.334Z",
+        "isRead": false
+      },
+      {
+        "id": "notif_1772005858102_0.028436360436156605",
+        "message": "Your facial appointment at ecreams has been marked as completed. Hope you loved it! ✨",
+        "type": "BOOKING_COMPLETED",
+        "date": "2026-02-25T07:50:58.102Z",
+        "isRead": false
+      },
+      {
+        "id": "notif_1771918997344_0.1897565112756221",
+        "message": "Your booking for facial at ecreams has been accepted.",
+        "type": "BOOKING_UPDATE",
+        "date": "2026-02-24T07:43:17.344Z",
+        "isRead": false
+      },
+      {
+        "id": "notif_1771918456636_0.7411476449891893",
+        "message": "Your facial appointment at ecreams has been marked as completed. Hope you loved it! ✨",
+        "type": "BOOKING_COMPLETED",
+        "date": "2026-02-24T07:34:16.636Z",
+        "isRead": false
+      },
+      {
+        "id": "notif_1771913397291_0.9507829426043268",
+        "message": "Your booking for facial at ecreams has been accepted.",
+        "type": "BOOKING_UPDATE",
+        "date": "2026-02-24T06:09:57.291Z",
+        "isRead": false
+      }
+    ]
+  },
+  "bookings": [
+    {
+      "id": "book_1771913386493",
+      "vendorId": "vendor_1771913252511",
+      "vendorName": "ecreams",
+      "customerId": "user_john",
+      "customerName": "john",
+      "serviceId": "service_1771913368423",
+      "serviceName": "facial",
+      "price": "100",
+      "date": "Wednesday, Feb 25",
+      "time": "1:00 PM",
+      "staffId": "staff_1771913316019",
+      "staffName": "Smith",
+      "sharePantry": true,
+      "status": "COMPLETED",
+      "createdAt": "2026-02-24T06:09:46.493Z",
+      "completedAt": "2026-02-24T07:34:16.635Z"
+    },
+    {
+      "id": "book_1771918974982",
+      "vendorId": "vendor_1771913252511",
+      "vendorName": "ecreams",
+      "customerId": "user_john",
+      "customerName": "john",
+      "serviceId": "service_1771913368423",
+      "serviceName": "facial",
+      "price": "100",
+      "date": "Wednesday, Feb 25",
+      "time": "10:00 AM",
+      "staffId": null,
+      "staffName": "Anyone",
+      "sharePantry": true,
+      "status": "COMPLETED",
+      "createdAt": "2026-02-24T07:42:54.982Z",
+      "completedAt": "2026-02-25T07:50:58.101Z"
+    },
+    {
+      "id": "book_1772006994457",
+      "vendorId": "vendor_1771913252511",
+      "vendorName": "ecreams",
+      "customerId": "user_john",
+      "customerName": "john",
+      "serviceId": "service_1771913368423",
+      "serviceName": "facial",
+      "price": "100",
+      "duration": "60",
+      "date": "Friday, Feb 27",
+      "time": "9:00 AM",
+      "staffId": "staff_1771913316019",
+      "staffName": "Smith",
+      "sharePantry": true,
+      "status": "CANCELLED",
+      "createdAt": "2026-02-25T08:09:54.457Z",
+      "cancelledAt": "2026-02-25T08:18:36.212Z",
+      "cancelledBy": "vendor"
+    },
+    {
+      "id": "book_1772007153727",
+      "vendorId": "vendor_1771913252511",
+      "vendorName": "ecreams",
+      "customerId": "user_john",
+      "customerName": "john",
+      "serviceId": "service_1771913368423",
+      "serviceName": "facial",
+      "price": "100",
+      "duration": "60",
+      "date": "Saturday, Feb 28",
+      "time": "10:00 AM",
+      "staffId": "staff_1771913316019",
+      "staffName": "Smith",
+      "sharePantry": true,
+      "status": "COMPLETED",
+      "createdAt": "2026-02-25T08:12:33.727Z",
+      "completedAt": "2026-02-25T08:14:00.246Z"
+    },
+    {
+      "id": "book_1772009805820",
+      "vendorId": "vendor_1771913252511",
+      "vendorName": "ecreams",
+      "customerId": "user_john",
+      "customerName": "john",
+      "serviceId": "service_1771913368423",
+      "serviceName": "facial",
+      "price": "100",
+      "duration": "60",
+      "date": "Wednesday, Feb 25",
+      "time": "1:00 PM",
+      "staffId": "staff_1771913316019",
+      "staffName": "Smith",
+      "sharePantry": false,
+      "status": "COMPLETED",
+      "createdAt": "2026-02-25T08:56:45.820Z",
+      "completedAt": "2026-02-25T08:57:11.880Z"
+    }
+  ],
+  "services": {
+    "vendor_1771913252511": [
+      {
+        "id": "service_1771913368423",
+        "name": "facial",
+        "price": "100",
+        "duration": "60"
+      }
+    ]
+  },
+  "staff": {
+    "vendor_1771913252511": [
+      {
+        "id": "staff_1771913316019",
+        "name": "Smith",
+        "role": "Beautician",
+        "bio": "Professional Beautician",
+        "image": "",
+        "joinedAt": "2026-02-24T06:08:36.019Z",
+        "workedMinutes": 120,
+        "monthlyWorkedMinutes": {
+          "2026-02": 120
+        },
+        "serviceHistory": [
+          {
+            "bookingId": "book_1772009805820",
+            "serviceName": "facial",
+            "customerName": "john",
+            "date": "Wednesday, Feb 25",
+            "time": "1:00 PM",
+            "duration": 60,
+            "completedAt": "2026-02-25T08:57:11.880Z"
+          }
+        ]
+      }
+    ]
+  },
+  "staffReviews": {
+    "staff_1771913316019": [
+      {
+        "id": "rev_1772091574829",
+        "customerId": "user_john",
+        "customerName": "john",
+        "rating": 5,
+        "comment": "good\n",
+        "bookingId": "book_1772007153727",
+        "date": "2026-02-26T07:39:34.829Z"
+      },
+      {
+        "id": "rev_1772007268555",
+        "customerId": "user_john",
+        "customerName": "john",
+        "rating": 4,
+        "comment": "njnl",
+        "bookingId": "book_1772007153727",
+        "date": "2026-02-25T08:14:28.555Z"
+      },
+      {
+        "id": "rev_1772007258376",
+        "customerId": "user_john",
+        "customerName": "john",
+        "rating": 5,
+        "comment": "h",
+        "bookingId": "book_1772007153727",
+        "date": "2026-02-25T08:14:18.376Z"
+      },
+      {
+        "id": "rev_1771920943217",
+        "customerId": "user_john",
+        "customerName": "john",
+        "rating": 5,
+        "comment": "ff",
+        "bookingId": "book_1771913386493",
+        "date": "2026-02-24T08:15:43.217Z"
+      },
+      {
+        "id": "rev_1771918499559",
+        "customerId": "user_john",
+        "customerName": "john",
+        "rating": 4,
+        "comment": "Very good",
+        "bookingId": "book_1771913386493",
+        "date": "2026-02-24T07:34:59.559Z"
+      }
+    ]
+  }
+}

@@ -31,7 +31,7 @@ export default function Onboarding() {
     const finishOnboarding = async () => {
         console.log("Saving V1.0 Profile:", formData);
         const uid = 'im_a_simulated_user_' + Date.now();
-        localStorage.setItem('glow_user_id', uid);
+        localStorage.setItem('GLOW_USER_ID', uid);
         navigate('/');
     };
 

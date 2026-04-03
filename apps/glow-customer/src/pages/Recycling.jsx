@@ -1,19 +1,25 @@
-import React, { useState, useRef } from 'react';
-import { ArrowLeft, CheckCircle2, QrCode, Sparkles, Loader2, Leaf, Info, Package } from 'lucide-react';
-import Webcam from 'react-webcam';
+import React, { useState, useRef, useEffect } from 'react';
+import { ArrowLeft, CheckCircle2, QrCode, Sparkles, Loader2, Leaf, Info, Package, Archive, CheckCircle, Barcode, Camera, MapPin, Truck } from 'lucide-react';
+import { BrowserMultiFormatReader, DecodeHintType, BarcodeFormat } from '@zxing/library';
 import PageHeader from '../components/layout/PageHeader';
 import { useAppContext } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
 
+import { MockDB } from '../services/MockDB';
+
 const Recycling = () => {
-    const { addCredits, communityProgress } = useAppContext();
+    // const { addCredits } = useAppContext(); // Removed, using MockDB
+    const { communityProgress } = useAppContext();
     const navigate = useNavigate();
     const [step, setStep] = useState(1);
     const [selectedItems, setSelectedItems] = useState([]);
     const [scanning, setScanning] = useState(false);
     const [verifying, setVerifying] = useState(false);
     const [scannedItems, setScannedItems] = useState([]);
-    const webcamRef = useRef(null);
+
+    const videoRef = useRef(null);
+    const codeReaderRef = useRef(null);
+    const isProcessingRef = useRef(false);
 
     // Mock Empty Products
     const emptyProducts = [
@@ -33,24 +39,114 @@ const Recycling = () => {
         setScanning(true);
     };
 
-    const handleCapture = () => {
+    // Continuous scanning effect
+    useEffect(() => {
+        if (!scanning || step !== 2) return;
+
+        let isMounted = true;
+        let activeStream = null;
+
+        const hints = new Map();
+        hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.UPC_A, BarcodeFormat.CODE_128, BarcodeFormat.QR_CODE]);
+        hints.set(DecodeHintType.TRY_HARDER, true);
+
+        const codeReader = new BrowserMultiFormatReader(hints);
+        codeReaderRef.current = codeReader;
+
+        const startCamera = async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
+                });
+
+                if (!isMounted) {
+                    stream.getTracks().forEach(t => t.stop());
+                    return;
+                }
+
+                activeStream = stream;
+
+                if (videoRef.current) {
+                    videoRef.current.srcObject = stream;
+                    videoRef.current.play();
+
+                    codeReader.decodeFromVideoDevice(undefined, videoRef.current, async (result, error) => {
+                        if (result && !isProcessingRef.current && isMounted) {
+                            isProcessingRef.current = true;
+                            await handleAutoVerify(result.getText());
+                            if (isMounted) isProcessingRef.current = false;
+                        }
+                    });
+                }
+            } catch (err) {
+                if (isMounted) console.error("Camera error:", err);
+            }
+        };
+
+        startCamera();
+
+        return () => {
+            isMounted = false;
+            console.log('Cleaning up Recycling camera resources...');
+
+            if (codeReaderRef.current) {
+                try {
+                    codeReaderRef.current.reset();
+                } catch (e) {
+                    console.log('Recycling CodeReader reset error:', e);
+                }
+            }
+
+            if (activeStream) {
+                activeStream.getTracks().forEach(track => {
+                    track.stop();
+                    console.log('Stopped active recycling stream track:', track.label);
+                });
+            }
+
+            if (videoRef.current) {
+                const stream = videoRef.current.srcObject;
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                }
+                videoRef.current.pause();
+                videoRef.current.srcObject = null;
+            }
+        };
+    }, [scanning, step]);
+
+    const handleAutoVerify = async (code) => {
         setVerifying(true);
-        // Simulate barcode processing
-        setTimeout(() => {
-            const currentItemIdx = scannedItems.length;
-            const itemToScan = emptyProducts.find(p => p.id === selectedItems[currentItemIdx]);
+        // Simulate barcode processing and backend check
+        await new Promise(r => setTimeout(r, 1000));
 
-            if (itemToScan) {
-                setScannedItems(prev => [...prev, itemToScan.id]);
-                addCredits(25, `Recycled: ${itemToScan.name}`, "recycling");
-            }
+        const currentItemIdx = scannedItems.length;
+        const itemToScan = emptyProducts.find(p => p.id === selectedItems[currentItemIdx]);
 
-            setVerifying(false);
-            if (scannedItems.length + 1 === selectedItems.length) {
-                setScanning(false);
-                setStep(3); // Move to completion/method selection
+        if (itemToScan) {
+            setScannedItems(prev => {
+                const newItems = [...prev, itemToScan.id];
+                if (newItems.length === selectedItems.length) {
+                    setTimeout(() => {
+                        setScanning(false);
+                        setStep(3);
+                    }, 500);
+                }
+                return newItems;
+            });
+            const user = await MockDB.getCurrentUser();
+            if (user) {
+                await MockDB.recycleItem(user.id, itemToScan.name);
             }
-        }, 1500);
+        }
+        setVerifying(false);
+    };
+
+    const handleCapture = async () => {
+        // Manual capture fallback if needed
+        if (videoRef.current) {
+            // Processing logic...
+        }
     };
 
     return (
@@ -132,14 +228,13 @@ const Recycling = () => {
                                 </div>
 
                                 <div className="flex-1 relative rounded-3xl overflow-hidden border border-white/10 bg-zinc-900 mb-8">
-                                    <Webcam
-                                        audio={false}
-                                        ref={webcamRef}
-                                        screenshotFormat="image/jpeg"
+                                    <video
+                                        ref={videoRef}
+                                        autoPlay
+                                        playsInline
                                         className="h-full w-full object-cover"
-                                        videoConstraints={{ facingMode: "environment" }}
                                     />
-                                    <div className="absolute inset-0 flex items-center justify-center">
+                                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                                         <div className="w-64 h-32 border-2 border-green-500/50 rounded-lg relative overflow-hidden">
                                             <div className="absolute top-0 left-0 right-0 h-0.5 bg-green-500 animate-scan"></div>
                                         </div>
@@ -152,13 +247,9 @@ const Recycling = () => {
                                     )}
                                 </div>
 
-                                <button
-                                    onClick={handleCapture}
-                                    disabled={verifying}
-                                    className="w-full py-4 bg-green-600 text-white rounded-2xl font-bold shadow-xl active:scale-95 disabled:opacity-50 transition-all"
-                                >
-                                    Scan Barcode
-                                </button>
+                                <div className="text-white/40 text-xs font-bold uppercase tracking-[0.2em] animate-pulse">
+                                    Align barcode within frame
+                                </div>
                             </div>
                         )}
                     </div>

@@ -3,16 +3,30 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Wallet as WalletIcon, TrendingUp, History, ArrowUpRight, Gift, ShoppingBag, Leaf } from 'lucide-react';
 import PageHeader from '../components/layout/PageHeader';
 import { useAppContext } from '../context/AppContext';
+import { MockDB } from '../services/MockDB';
 
 export default function Wallet() {
     const navigate = useNavigate();
     const { walletBalance } = useAppContext();
 
-    const transactions = [
-        { id: 1, title: 'Recycling Reward', sub: '3 Bottles Verified', amount: '+150', icon: 'recycling' },
-        { id: 2, title: 'Salon Booking', sub: 'Glow-Up Studio', amount: '-500', icon: 'payments' },
-        { id: 3, title: 'Daily Bonus', sub: '7 Day Streak!', amount: '+50', icon: 'stars' },
-    ];
+    const [transactions, setTransactions] = React.useState([]);
+
+    React.useEffect(() => {
+        const loadTx = async () => {
+            const user = await MockDB.getCurrentUser();
+            if (user?.transactions) {
+                setTransactions(user.transactions.map(t => ({
+                    id: t.id,
+                    title: t.description,
+                    sub: new Date(t.date).toLocaleDateString(),
+                    amount: (t.type === 'credit' ? '+' : '-') + t.amount,
+                    icon: t.type === 'credit' ? 'stars' : 'payments',
+                    type: t.type
+                })));
+            }
+        };
+        loadTx();
+    }, [walletBalance]); // Reload when balance changes
 
     return (
         <div className="min-h-screen pb-24 bg-background-light dark:bg-background-dark text-slate-900 dark:text-white font-sans transition-colors">

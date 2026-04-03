@@ -3,7 +3,8 @@ import { NavLink } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext';
 
 const navigation = [
-    { name: 'Onboarding', to: '/onboarding', icon: 'info' },
+    { name: 'Dashboard', to: '/', icon: 'dashboard' },
+    { name: 'Profile', to: '/profile', icon: 'person' },
     { name: 'Inventory', to: '/inventory', icon: 'package_2' },
     { name: 'Vouchers', to: '/vouchers', icon: 'confirmation_number' },
     { name: 'Analytics', to: '/analytics', icon: 'monitoring' },
@@ -11,14 +12,16 @@ const navigation = [
 
 const salonNavigation = [
     { name: 'Bookings', to: '/bookings', icon: 'calendar_today' },
+    { name: 'Staff', to: '/staff', icon: 'groups' },
     { name: 'Refills', to: '/refills', icon: 'cycle' },
+    { name: 'Product Custody', to: '/custody', icon: 'inventory' },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ onLogout, vendor }) {
     const { isDark, toggleTheme } = useTheme();
 
     return (
-        <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-64 bg-white dark:bg-background-dark border-r border-gray-200 dark:border-white/5 z-50 p-6 flex-col transition-colors duration-300">
+        <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-64 bg-white dark:bg-background-dark border-r border-gray-200 dark:border-white/5 z-50 p-6 flex-col transition-colors duration-300 overflow-y-auto no-scrollbar">
             <div className="flex flex-col items-center gap-2 mb-12 px-2">
                 <div className="relative group">
                     <div className="absolute -inset-2 bg-primary/20 rounded-full blur-lg opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -112,23 +115,23 @@ export default function Sidebar() {
                     <span className="material-symbols-outlined text-sm text-slate-500 dark:text-slate-400 group-hover:text-primary">{isDark ? 'dark_mode' : 'light_mode'}</span>
                 </button>
 
-                <div className="p-5 rounded-2xl glass-card border-gold/10 relative overflow-hidden group">
+                <NavLink to="/profile" className="p-5 rounded-2xl glass-card border-gold/10 relative overflow-hidden group hover:border-gold/30 transition-all block text-left">
                     <div className="flex items-center gap-3 relative z-10">
-                        <div className="w-10 h-10 rounded-full border border-gold/30 p-0.5">
+                        <div className="w-10 h-10 rounded-full border border-gold/30 p-0.5 shrink-0">
                             <div className="w-full h-full rounded-full bg-cover bg-center bg-gray-900"
                                 style={{ backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuCgRhEXjnRlEVNCcMQqYowypYz-0pZ8dUeaXgqmEwDPR7onwYbJk3cWQmiDgzellNITg5K4vs8_HHPgIjp5Rb_Em8UEKPU44OVXkmyiG55Ih1Nluag_yOknszY9dvYPO14XNz7126CA4kj6J7p1m_qY17k4CAQCgHinywCMsjFgDCoqzE_Rq9dt2qbk0ly8DYgDc5qzy99Y_3BldWP2rgHLyJOwmOoXhICbVxU9HV55b8VyZeWvqvdQDcKPrI991FUOrhCc7foaPT4a")' }}
                             />
                         </div>
-                        <div>
-                            <p className="text-sm font-display font-bold text-slate-900 dark:text-white tracking-wide">GlowLabs Pro</p>
+                        <div className="min-w-0">
+                            <p className="text-sm font-display font-bold text-slate-900 dark:text-white tracking-wide truncate">{vendor?.name || 'GlowLabs Pro'}</p>
                             <p className="text-[9px] text-gold uppercase font-bold tracking-[0.2em] flex items-center gap-1">
                                 <span className="material-symbols-outlined text-[12px] fill-1">verified</span> Platinum
                             </p>
                         </div>
                     </div>
-                </div>
+                </NavLink>
 
-                <button className="flex w-full items-center justify-between px-4 text-gray-500 hover:text-red-400 transition-colors text-xs font-bold uppercase tracking-widest">
+                <button onClick={onLogout} className="flex w-full items-center justify-between px-4 text-gray-500 hover:text-red-400 transition-colors text-xs font-bold uppercase tracking-widest">
                     <span>Logout</span>
                     <span className="material-symbols-outlined text-sm">logout</span>
                 </button>

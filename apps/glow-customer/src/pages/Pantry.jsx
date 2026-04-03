@@ -1,13 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../components/layout/PageHeader';
-import DataProvider from '../services/data';
+import { MockDB } from '../services/MockDB'; // UPDATED
 
 // Helper to format raw data for UI
 const processPantryItem = (item) => {
     // Calculate expiry status (Mock logic for demo)
     const isExpired = item.status === 'Expired';
     const isWarning = item.status === 'Warning';
+
+    const total = item.totalQuantity || 100;
+    const initial = item.initialQuantity || 100;
+    const fillLevel = Math.round((total / initial) * 100);
 
     return {
         ...item,
@@ -16,32 +20,40 @@ const processPantryItem = (item) => {
         statusColor: isExpired ? 'text-red-600' : (isWarning ? 'text-amber-500' : 'text-green-600'),
         barColor: isExpired ? 'bg-red-500' : (isWarning ? 'bg-amber-400' : 'bg-green-500'),
         expired: isExpired,
+        fillLevel: fillLevel,
         // Ensure currency formatting
         price: typeof item.price === 'number' ? `$${item.price}` : item.price
     };
 };
 
-export default function Pantry() {
+export default function Pantry({ user }) {
     const navigate = useNavigate();
     const [selectedProduct, setSelectedProduct] = useState(null);
     const [products, setProducts] = useState([]);
+    const [salons, setSalons] = useState([]);
+    const [selectedSalonId, setSelectedSalonId] = useState('');
     const [loading, setLoading] = useState(true);
+    const [transactions, setTransactions] = useState([]);
 
     useEffect(() => {
         const loadPantry = async () => {
             try {
-                // Hardcoded user ID for demo
-                const items = await DataProvider.getPantryItems('user_1');
+                const currentUser = await MockDB.getUser(user?.id || 'user_1');
+                const items = currentUser.pantry || [];
                 const processed = items.map(processPantryItem);
                 setProducts(processed);
+                setTransactions(currentUser.transactions || []);
+
+                const salonList = await MockDB.getSalons();
+                setSalons(salonList);
             } catch (err) {
-                console.error("Failed to load pantry:", err);
+                console.error("Failed to load data:", err);
             } finally {
                 setLoading(false);
             }
         };
         loadPantry();
-    }, []);
+    }, [user]);
 
     return (
         <div className="min-h-screen pb-24 bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 font-sans transition-colors">
@@ -106,10 +118,13 @@ export default function Pantry() {
                                 </div>
                                 <div className="p-3 flex flex-col flex-1">
                                     <p className="font-display text-sm font-bold text-slate-800 dark:text-white truncate">{product.brand}</p>
-                                    <p className="text-xs text-slate-500 truncate mb-3">{product.name}</p>
+                                    <p className="text-xs text-slate-500 truncate mb-1">{product.name}</p>
+                                    {product.custodyStatus === 'Salon' && (
+                                        <p className="text-[10px] font-black text-amber-600 uppercase tracking-tighter mb-2 bg-amber-50 dark:bg-amber-900/20 px-2 py-0.5 rounded w-fit">In Salon Custody</p>
+                                    )}
                                     <div className="mt-auto">
                                         <div className="flex justify-between items-center mb-1">
-                                            <span className={`text-[10px] font-bold uppercase ${product.statusColor}`}>{product.expiryStatus}</span>
+                                            <span className={`text-[10px] font-bold uppercase ${product.statusColor}`}>{product.totalQuantity}{product.unit || 'ml'} / {product.initialQuantity}{product.unit || 'ml'}</span>
                                             <span className="text-[10px] text-slate-400">{product.timeRemaining}</span>
                                         </div>
                                         <div className="h-1.5 w-full bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
@@ -180,13 +195,114 @@ export default function Pantry() {
                             </div>
                         </div>
 
-                        <div className="flex gap-3">
-                            <button className="flex-1 py-3 px-4 rounded-xl font-medium bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-900 dark:text-white transition-colors flex items-center justify-center gap-2">
-                                <span className="material-symbols-outlined text-lg">edit</span> Edit
+                        <div className="space-y-3">
+                            <button
+                                onClick={async () => {
+                                    const result = await MockDB.startChallenge(user.id, selectedProduct);
+                                    if (result.success) navigate('/challenges');
+                                }}
+                                className="w-full py-4 rounded-2xl font-black bg-primary text-white shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-3"
+                            >
+                                <span className="material-symbols-outlined">rocket_launch</span>
+                                START 30-DAY JOURNEY
                             </button>
-                            <button className="flex-1 py-3 px-4 rounded-xl font-medium bg-primary text-white shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all flex items-center justify-center gap-2">
-                                <span className="material-symbols-outlined text-lg">history</span> Log Use
-                            </button>
+                            <div className="flex gap-3">
+                                <button className="flex-1 py-3 px-4 rounded-xl font-medium bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-900 dark:text-white transition-colors flex items-center justify-center gap-2">
+                                    <span className="material-symbols-outlined text-lg">edit</span> Edit
+                                </button>
+                                <button className="flex-1 py-3 px-4 rounded-xl font-medium bg-zinc-900 dark:bg-zinc-800/50 border border-primary/20 text-primary transition-all flex items-center justify-center gap-2 font-bold uppercase tracking-tighter text-[10px]">
+                                    <span className="material-symbols-outlined text-lg">history</span> Log Daily Use
+                                </button>
+                            </div>
+
+                            {/* Parlor Custody Deposit Section */}
+                            {selectedProduct.custodyStatus === 'Home' && (
+                                <div className="p-5 bg-amber-50 dark:bg-amber-900/10 rounded-2xl border border-amber-200/50 dark:border-amber-900/30">
+                                    <div className="flex items-center gap-3 mb-4">
+                                        <span className="material-symbols-outlined text-amber-600">storefront</span>
+                                        <div>
+                                            <p className="text-xs font-black text-amber-600 uppercase tracking-widest">Salon Custody</p>
+                                            <p className="text-[10px] text-amber-800/60 dark:text-amber-200/40">Request a handoff to leave this at a parlor</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-3">
+                                        <select
+                                            value={selectedSalonId}
+                                            onChange={(e) => setSelectedSalonId(e.target.value)}
+                                            className="w-full bg-white dark:bg-zinc-800 border-none rounded-xl p-3 text-sm font-bold outline-none focus:ring-2 ring-amber-500/50 text-zinc-900 dark:text-white"
+                                        >
+                                            <option value="">Select a Salon...</option>
+                                            {salons.map(s => (
+                                                <option key={s.id} value={s.id}>{s.name} ({s.location || 'Professional Partner'})</option>
+                                            ))}
+                                        </select>
+
+                                        <button
+                                            disabled={!selectedSalonId}
+                                            onClick={async () => {
+                                                const res = await MockDB.requestHandoff(user.id, selectedProduct.id, selectedSalonId);
+                                                if (res.success) {
+                                                    alert(res.message);
+                                                    setSelectedProduct(null);
+                                                    window.location.reload();
+                                                } else {
+                                                    alert(res.message);
+                                                }
+                                            }}
+                                            className="w-full py-4 rounded-xl font-black bg-amber-600 text-white shadow-lg shadow-amber-600/20 active:scale-95 transition-all text-xs disabled:opacity-50 uppercase tracking-widest"
+                                        >
+                                            SEND HANDOFF REQUEST
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {selectedProduct.custodyStatus === 'Pending Handoff' && (
+                                <div className="p-5 bg-blue-50 dark:bg-blue-900/10 rounded-2xl border border-blue-200/50 dark:border-blue-900/30 flex items-center gap-4">
+                                    <div className="size-12 bg-blue-500/20 rounded-2xl flex items-center justify-center text-blue-600">
+                                        <span className="material-symbols-outlined animate-pulse">hail</span>
+                                    </div>
+                                    <div>
+                                        <p className="text-xs font-black text-blue-600 uppercase tracking-widest">Handoff Pending</p>
+                                        <p className="text-[10px] text-blue-800/60 dark:text-blue-200/40">Waiting for salon to confirm receipt.</p>
+                                    </div>
+                                </div>
+                            )}
+
+                            {selectedProduct.custodyStatus === 'Salon' && (
+                                <div className="p-5 bg-green-50 dark:bg-green-900/10 rounded-2xl border border-green-200/50 dark:border-green-900/30">
+                                    <div className="flex items-center gap-4 mb-4">
+                                        <div className="size-10 bg-green-500/20 rounded-full flex items-center justify-center text-green-600 shrink-0">
+                                            <span className="material-symbols-outlined">check_circle</span>
+                                        </div>
+                                        <div>
+                                            <p className="text-xs font-black text-green-600 uppercase tracking-widest">Safe In Custody</p>
+                                            <p className="text-[10px] text-green-800/60 dark:text-green-200/40">Stored at {salons.find(s => s.id === selectedProduct.custodianId)?.name || 'Salon'}</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-white dark:bg-zinc-800 rounded-xl p-4 border border-green-100 dark:border-green-900/50">
+                                        <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-3">Salon Usage History</h4>
+                                        <div className="space-y-3 max-h-32 overflow-y-auto pr-2 custom-scrollbar">
+                                            {transactions.filter(t => t.description.includes(selectedProduct.name)).length > 0 ? (
+                                                transactions.filter(t => t.description.includes(selectedProduct.name)).map(tx => (
+                                                    <div key={tx.id} className="flex justify-between items-center text-xs">
+                                                        <div className="flex items-center gap-2">
+                                                            <div className="size-2 bg-green-500 rounded-full"></div>
+                                                            <span className="text-slate-600 dark:text-slate-300 font-medium">{new Date(tx.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                                                        </div>
+                                                        <span className="font-bold text-red-500">-{tx.amount}{selectedProduct.unit}</span>
+                                                    </div>
+                                                ))
+                                            ) : (
+                                                <p className="text-xs text-slate-400 italic">No usage recorded yet.</p>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
                         </div>
                     </div>
                 </div>

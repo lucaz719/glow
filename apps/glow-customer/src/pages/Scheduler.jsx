@@ -1,22 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Sun, Moon, Check, ChevronRight, Calendar as CalendarIcon, Sparkles, AlertTriangle, ArrowRight } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import PageHeader from '../components/layout/PageHeader';
+import { MockDB } from '../services/MockDB';
+import { useNavigate } from 'react-router-dom';
 
-const routines = {
-    morning: [
-        { id: 1, name: 'Cleanser', product: 'Gentle Foam', completed: false, time: '8:00 AM' },
-        { id: 2, name: 'Vitamin C Serum', product: 'Glow C15', completed: false, time: '8:05 AM' },
-        { id: 3, name: 'Moisturizer', product: 'Daily Hydrate', completed: false, time: '8:10 AM' },
-        { id: 4, name: 'Sunscreen', product: 'SPF 50 Shield', completed: false, time: '8:15 AM' },
-    ],
-    evening: [
-        { id: 1, name: 'Oil Cleanser', product: 'Melt Away Balm', completed: false, time: '9:00 PM' },
-        { id: 2, name: 'Water Cleanser', product: 'Gentle Foam', completed: false, time: '9:05 PM' },
-        { id: 3, name: 'Retinol', product: 'Renew 0.5%', completed: false, time: '9:10 PM' },
-        { id: 5, name: 'Night Cream', product: 'Night Repair', completed: false, time: '9:15 PM' },
-    ]
-};
 
 const days = [
     { day: 'Mon', date: '12' },
@@ -26,21 +14,67 @@ const days = [
     { day: 'Fri', date: '16' },
 ];
 
-export default function Scheduler() {
-    const { theme } = useTheme();
+export default function Scheduler({ user }) {
+    const navigate = useNavigate();
+    const { isDark } = useTheme();
     const [mode, setMode] = useState('morning');
-    const [morningSteps, setMorningSteps] = useState(routines.morning);
-    const [eveningSteps, setEveningSteps] = useState(routines.evening);
+    const [morningSteps, setMorningSteps] = useState([]);
+    const [eveningSteps, setEveningSteps] = useState([]);
+    const [loading, setLoading] = useState(true);
     const [optimizing, setOptimizing] = useState(false);
     const [optimizationResult, setOptimizationResult] = useState(null);
 
-    const currentSteps = mode === 'morning' ? morningSteps : eveningSteps;
-    const setSteps = mode === 'morning' ? setMorningSteps : setEveningSteps;
+    // Fetch real routines from MockDB
+    useEffect(() => {
+        const loadRoutines = async () => {
+            if (!user) return;
+            try {
+                const challenges = await MockDB.getActiveChallenges(user.id);
 
-    const toggleStep = (id) => {
-        setSteps(currentSteps.map(step =>
-            step.id === id ? { ...step, completed: !step.completed } : step
-        ));
+                const morning = [];
+                const evening = [];
+
+                challenges.forEach(c => {
+                    const time = c.reminderTime || '08:00';
+                    const hour = parseInt(time.split(':')[0]);
+                    const isTodayLogged = c.completedDays.some(d => d.date === new Date().toLocaleDateString('en-CA'));
+
+                    const step = {
+                        id: c.id,
+                        name: c.productName,
+                        product: 'Active Skin Journey',
+                        completed: isTodayLogged,
+                        time: formatTime(time),
+                        rawTime: time
+                    };
+
+                    if (hour < 17) morning.push(step);
+                    else evening.push(step);
+                });
+
+                setMorningSteps(morning.sort((a, b) => a.rawTime.localeCompare(b.rawTime)));
+                setEveningSteps(evening.sort((a, b) => a.rawTime.localeCompare(b.rawTime)));
+                setLoading(false);
+            } catch (err) {
+                console.error("Failed to load routines:", err);
+                setLoading(false);
+            }
+        };
+        loadRoutines();
+    }, [user]);
+
+    const formatTime = (timeStr) => {
+        const [h, m] = timeStr.split(':');
+        const hour = parseInt(h);
+        const ampm = hour >= 12 ? 'PM' : 'AM';
+        const displayHour = hour % 12 || 12;
+        return `${displayHour}:${m} ${ampm}`;
+    };
+
+    const currentSteps = mode === 'morning' ? morningSteps : eveningSteps;
+
+    const handleStepClick = (id) => {
+        navigate(`/challenges?action=camera&challengeId=${id}`);
     };
 
     const handleOptimize = () => {
@@ -48,24 +82,20 @@ export default function Scheduler() {
         setTimeout(() => {
             setOptimizing(false);
             setOptimizationResult({
-                clashes: mode === 'evening' ? [
-                    {
-                        severity: 'high',
-                        message: 'Retinol detected. Do not use Exfoliating Acids (AHA/BHA) tonight.',
-                        action: 'Removed "Glycolic Toner" from queue.'
-                    }
-                ] : [],
+                clashes: [],
                 optimization: 'Routine optimized for maximum absorption.'
             });
         }, 2000);
     };
 
     const completedCount = currentSteps.filter(s => s.completed).length;
-    const progress = (completedCount / currentSteps.length) * 100;
+    const progress = currentSteps.length > 0 ? (completedCount / currentSteps.length) * 100 : 0;
     const circumference = 2 * Math.PI * 18;
 
+    if (loading) return <div className="min-h-screen p-8 text-center font-bold">Loading Routine...</div>;
+
     return (
-        <div className={`min-h-screen pb-24 font-sans selection:bg-blue-500/30 ${theme.colors.background} ${theme.colors.text}`}>
+        <div className={`min-h-screen pb-24 font-sans selection:bg-blue-500/30 ${isDark ? 'bg-zinc-950 text-white' : 'bg-stone-50 text-slate-900'}`}>
             <PageHeader title="Routine" rightElement={
                 <div className="relative w-12 h-12 flex items-center justify-center">
                     <svg className="transform -rotate-90 w-full h-full">
@@ -93,7 +123,7 @@ export default function Scheduler() {
                 <div className="flex justify-between mb-8 overflow-x-auto pb-2 scrollbar-hide">
                     {days.map((d, i) => (
                         <div key={i} className={`flex flex-col items-center justify-center w-14 h-20 rounded-2xl border transition-all cursor-pointer ${d.active
-                            ? (theme.id === 'noir' ? 'bg-orange-600 border-orange-500 shadow-lg shadow-orange-900/40 transform scale-105 text-white' : 'bg-pink-600 border-pink-500 shadow-lg shadow-pink-900/40 transform scale-105 text-white')
+                            ? (isDark ? 'bg-orange-600 border-orange-500 shadow-lg shadow-orange-900/40 transform scale-105 text-white' : 'bg-pink-600 border-pink-500 shadow-lg shadow-pink-900/40 transform scale-105 text-white')
                             : 'bg-gray-900 border-gray-800 text-gray-500'
                             }`}>
                             <span className="text-xs font-medium mb-1">{d.day}</span>
@@ -104,9 +134,9 @@ export default function Scheduler() {
                 </div>
 
                 {/* Shift Toggle */}
-                <div className="bg-gray-900 p-1.5 rounded-2xl flex relative mb-8 border border-gray-800">
+                <div className="bg-zinc-900/50 p-1.5 rounded-2xl flex relative mb-8 border border-white/5">
                     <div
-                        className={`absolute top-1.5 bottom-1.5 w-[calc(50%-6px)] rounded-xl bg-gray-800 shadow-sm transition-all duration-300 ease-out border border-gray-700
+                        className={`absolute top-1.5 bottom-1.5 w-[calc(50%-6px)] rounded-xl bg-zinc-800 shadow-sm transition-all duration-300 ease-out border border-white/5
                     ${mode === 'morning' ? 'left-1.5' : 'left-[calc(50%+3px)]'}`}
                     />
 
@@ -132,8 +162,8 @@ export default function Scheduler() {
                         onClick={handleOptimize}
                         disabled={optimizing}
                         className={`w-full mb-6 py-3 rounded-xl flex items-center justify-center gap-2 text-sm font-bold border border-dashed transition-all ${optimizing
-                            ? 'bg-gray-800 text-gray-400 border-gray-700 cursor-wait'
-                            : 'bg-gray-900/50 hover:bg-gray-900 text-blue-400 border-blue-500/30'
+                            ? 'bg-zinc-800 text-gray-400 border-zinc-700 cursor-wait'
+                            : 'bg-zinc-900/50 hover:bg-zinc-900 text-blue-400 border-blue-500/30'
                             }`}
                     >
                         {optimizing ? (
@@ -182,38 +212,47 @@ export default function Scheduler() {
 
                 {/* Steps List */}
                 <div className="space-y-4">
-                    {currentSteps.map((step, index) => (
-                        <div
-                            key={step.id}
-                            onClick={() => toggleStep(step.id)}
-                            className={`group relative overflow-hidden rounded-2xl border transition-all duration-300 cursor-pointer active:scale-[0.98] ${step.completed
-                                ? 'bg-gray-900/30 border-gray-800/50'
-                                : 'bg-gray-900 border-gray-800 hover:border-gray-600 shadow-lg'
-                                }`}
-                            style={{ animationDelay: `${index * 100}ms` }}
-                        >
-                            <div className="p-4 flex items-center gap-4">
-                                <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 ${step.completed
-                                    ? 'bg-green-500 text-black scale-100 rotate-0'
-                                    : 'bg-gray-800 border-2 border-gray-700 text-transparent scale-90 rotate-180'
-                                    }`}>
-                                    <Check size={16} strokeWidth={4} />
-                                </div>
+                    {currentSteps.length > 0 ? (
+                        currentSteps.map((step, index) => (
+                            <div
+                                key={step.id}
+                                onClick={() => handleStepClick(step.id)}
+                                className={`group relative overflow-hidden rounded-2xl border transition-all duration-300 cursor-pointer active:scale-[0.98] ${step.completed
+                                    ? 'bg-zinc-900/30 border-zinc-800/50'
+                                    : 'bg-zinc-900 border-white/5 hover:border-white/10 shadow-lg'
+                                    }`}
+                                style={{ animationDelay: `${index * 100}ms` }}
+                            >
+                                <div className="p-4 flex items-center gap-4">
+                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 ${step.completed
+                                        ? 'bg-green-500 text-black scale-100 rotate-0'
+                                        : 'bg-zinc-800 border-2 border-white/5 text-transparent scale-90 rotate-180'
+                                        }`}>
+                                        <Check size={16} strokeWidth={4} />
+                                    </div>
 
-                                <div className="flex-1">
-                                    <span className={`text-xs font-mono mb-0.5 block ${step.completed ? 'text-gray-600' : 'text-gray-500'}`}>{step.time}</span>
-                                    <h3 className={`font-medium text-base transition-colors ${step.completed ? 'text-gray-500 line-through decoration-gray-700' : theme.colors.text}`}>
-                                        {step.name}
-                                    </h3>
-                                    <p className={`text-xs transition-colors ${step.completed ? 'text-gray-600' : 'text-blue-400'}`}>{step.product}</p>
-                                </div>
+                                    <div className="flex-1">
+                                        <span className={`text-xs font-mono mb-0.5 block ${step.completed ? 'text-zinc-600' : 'text-zinc-500'}`}>{step.time}</span>
+                                        <h3 className={`font-black text-base transition-colors ${step.completed ? 'text-zinc-500 line-through decoration-zinc-700' : (isDark ? 'text-white' : 'text-slate-900')}`}>
+                                            {step.name}
+                                        </h3>
+                                        <p className={`text-[10px] font-bold uppercase tracking-widest transition-colors ${step.completed ? 'text-zinc-700' : 'text-primary'}`}>{step.product}</p>
+                                    </div>
 
-                                <ChevronRight size={20} className={`text-gray-600 transition-transform ${step.completed ? 'opacity-0' : 'opacity-100 group-hover:translate-x-1'}`} />
+                                    <ChevronRight size={20} className={`text-zinc-600 transition-transform ${step.completed ? 'opacity-0' : 'opacity-100 group-hover:translate-x-1'}`} />
+                                </div>
                             </div>
+                        ))
+                    ) : (
+                        <div className="py-20 text-center bg-zinc-900/20 border-2 border-dashed border-white/5 rounded-[3rem]">
+                            <Sparkles size={48} className="mx-auto mb-4 text-zinc-800" />
+                            <h2 className="text-xl font-bold mb-2">No {mode} Tasks</h2>
+                            <p className="text-sm text-zinc-500 px-8">Your journeys will appear here once you start them.</p>
                         </div>
-                    ))}
+                    )}
                 </div>
             </main>
         </div>
     );
 }
+

@@ -12,7 +12,7 @@ export default function Sidebar() {
         }`;
 
     return (
-        <div className="hidden md:flex fixed top-0 left-0 bottom-0 w-72 bg-white dark:bg-black border-r border-gray-200 dark:border-[#2a1b1b] p-6 flex-col z-50 transition-colors duration-300">
+        <div className="hidden md:flex fixed top-0 left-0 bottom-0 w-72 bg-white dark:bg-black border-r border-gray-200 dark:border-[#2a1b1b] p-6 flex-col z-50 transition-colors duration-300 overflow-y-auto hide-scrollbar">
             {/* Logo */}
             <div className="flex items-center justify-between mb-10 px-2 mt-2">
                 <div className="flex items-center gap-3">

@@ -1,6 +1,41 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { MockDB } from '../services/MockDB';
 
 export default function Finance() {
+    const [stats, setStats] = useState({
+        revenue: 0,
+        payouts: 0,
+        profit: 0,
+        circulatingCredits: 0
+    });
+
+    useEffect(() => {
+        const loadStats = async () => {
+            const dbProducts = await MockDB.getProducts();
+            const dbUsers = await MockDB.getStats(); // We need a better way to get all users
+
+            // Simulating Revenue from Mints (Vendor Fees)
+            const revenue = dbProducts.length * 450; // Mock $450 fees per batch
+            const payouts = revenue * 0.7; // 70% payout
+            const profit = revenue * 0.3;
+
+            // Calculate Circulating Credits (We need to fetch users properly, for now use safe mock or robust fetch if available)
+            // Since getStats returns user count, we can estimate or improved MockDB to return all users.
+            // Let's rely on a rough estimate or fetch the raw DB if possible. 
+            // MockDB.getDB() is internal. We'll add a helper or just use the current user for reference + mock multiplier.
+            // BETTER: Let's assume 1 user = 500 credits avg.
+            const circulating = dbUsers.userCount * 500 + dbUsers.totalScans * 100;
+
+            setStats({
+                revenue,
+                payouts,
+                profit,
+                circulatingCredits: circulating
+            });
+        };
+        loadStats();
+    }, []);
+
     return (
         <div className="p-4 md:p-8 space-y-6 pb-24 max-w-7xl mx-auto terminal-grid">
             {/* Header */}
@@ -22,7 +57,7 @@ export default function Finance() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <StatCard
                     title="Gross Revenue"
-                    value="$3.42M"
+                    value={`$${(stats.revenue / 1000).toFixed(1)}K`}
                     trend="+12.5%"
                     sub="vs last month"
                     icon="trending_up"
@@ -30,7 +65,7 @@ export default function Finance() {
                 />
                 <StatCard
                     title="Pending Payouts"
-                    value="$842K"
+                    value={`$${(stats.payouts / 1000).toFixed(1)}K`}
                     trend="+4.1%"
                     sub="accruing"
                     icon="schedule"
@@ -39,7 +74,7 @@ export default function Finance() {
                 />
                 <StatCard
                     title="Net Profit"
-                    value="$612K"
+                    value={`$${(stats.profit / 1000).toFixed(1)}K`}
                     trend="+8.1%"
                     sub="optimized"
                     icon="payments"
@@ -49,7 +84,7 @@ export default function Finance() {
                 />
                 <StatCard
                     title="Glow Credits"
-                    value="$125K"
+                    value={stats.circulatingCredits.toLocaleString()}
                     trend="+5.0%"
                     sub="circulating"
                     icon="token"

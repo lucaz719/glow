@@ -1,33 +1,63 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { MockDB } from '../services/MockDB'; // UPDATED
 
 export default function Dashboard() {
+    const [stats, setStats] = useState({
+        totalScans: 0,
+        totalMints: 0,
+        productCount: 0,
+        userCount: 0
+    });
+    const [pendingRequests, setPendingRequests] = useState([]);
+
+    useEffect(() => {
+        // Poll for updates every 2 seconds to simulate "Real-time"
+        const interval = setInterval(async () => {
+            const dbStats = await MockDB.getStats();
+            setStats(dbStats);
+            const reqs = await MockDB.getVendorRequests();
+            setPendingRequests(reqs);
+        }, 2000);
+        return () => clearInterval(interval);
+    }, []);
+
+    const handleApprove = async (id) => {
+        await MockDB.approveVendorRequest(id);
+        setPendingRequests(prev => prev.filter(r => r.id !== id));
+    };
+
+    const handleReject = async (id) => {
+        await MockDB.rejectVendorRequest(id);
+        setPendingRequests(prev => prev.filter(r => r.id !== id));
+    };
+
     return (
         <div className="p-4 md:p-8 space-y-6 pb-24 max-w-7xl mx-auto">
             {/* Real-time Metrics Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <MetricCard
-                    title="Total Users"
-                    value="1.2M"
-                    trend="+12.4%"
+                    title="Total Products"
+                    value={stats.productCount}
+                    trend={`+${stats.totalMints} Minted`}
                     trendUp={true}
-                    icon="groups"
+                    icon="inventory_2"
                     color="primary"
                     progress={75}
                 />
                 <MetricCard
-                    title="Verified"
-                    value="450k"
-                    trend="98.2% Accuracy"
+                    title="Verified Scans"
+                    value={stats.totalScans}
+                    trend="Live Updates"
                     trendIcon="check_circle"
-                    trendColor="text-slate-400"
+                    trendColor="text-emerald-400"
                     icon="verified"
-                    color="primary"
+                    color="emerald-500"
                     segmented={true}
                 />
                 <MetricCard
-                    title="Credits"
-                    value="8.5M"
-                    trend="High Flow"
+                    title="Rewards Given"
+                    value={`${stats.totalScans * 100}`}
+                    trend="Glow Points"
                     trendIcon="bolt"
                     trendColor="text-accent-orange"
                     icon="toll"
@@ -35,12 +65,12 @@ export default function Dashboard() {
                     progress={50}
                 />
                 <MetricCard
-                    title="Revenue"
-                    value="$4.2M"
-                    trend="$120k Today"
-                    trendIcon="add"
+                    title="Active Users"
+                    value={stats.userCount}
+                    trend="Online"
+                    trendIcon="person"
                     trendColor="text-primary"
-                    icon="payments"
+                    icon="group"
                     color="primary"
                     gradient={true}
                 />
@@ -66,7 +96,7 @@ export default function Dashboard() {
                         <div className="absolute top-4 left-4 flex flex-col gap-2">
                             <div className="bg-black/40 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10">
                                 <p className="text-[10px] text-slate-400 font-bold uppercase">Peak Node</p>
-                                <p className="text-sm font-bold text-white">Singapore SE-1</p>
+                                <p className="text-sm font-bold text-white">Localhost (Dev)</p>
                             </div>
                         </div>
 
@@ -88,10 +118,65 @@ export default function Dashboard() {
                 <div className="space-y-4">
                     <h3 className="text-lg font-bold tracking-tight text-white px-1">System Health Status</h3>
                     <div className="flex flex-col gap-3">
-                        <HealthWidget title="Auth Nodes" icon="dns" value="99.9%" status="OPTIMAL" sub="Uptime 30d" />
-                        <HealthWidget title="Storage Sync" icon="database" value="Active" status="SYNCED" sub="Latency: 12ms" />
-                        <HealthWidget title="Fraud Detection" icon="error" value="Alert" status="REVIEW" sub="2 Failed Handshakes" color="accent-orange" />
+                        <HealthWidget title="MockDB Status" icon="database" value="Active" status="LOCAL" sub="Latency: <1ms" />
+                        <HealthWidget title="Storage Sync" icon="sync" value="Enabled" status="SYNCED" sub="Cross-Tab Mode" />
+                        <HealthWidget title="Fraud Engine" icon="gpp_good" value="Online" status="SECURE" sub="Basic Checks" color="emerald-500" />
                     </div>
+                </div>
+            </section>
+
+            {/* Pending Vendor Approvals */}
+            <section className="space-y-4">
+                <div className="flex items-center justify-between px-1">
+                    <h3 className="text-lg font-bold tracking-tight text-white gap-2 flex items-center">
+                        <span className="material-symbols-outlined text-amber-500">pending_actions</span>
+                        Pending Vendor Registrations
+                    </h3>
+                    <div className="bg-amber-500/10 text-amber-500 px-3 py-1 rounded-full text-xs font-bold">
+                        {pendingRequests.length} Pending
+                    </div>
+                </div>
+
+                <div className="bg-card-dark rounded-xl border border-white/5 overflow-hidden">
+                    {pendingRequests.length === 0 ? (
+                        <div className="p-8 text-center">
+                            <span className="material-symbols-outlined text-4xl text-slate-500 mb-2">check_circle</span>
+                            <p className="text-slate-400 font-medium">No pending requests.</p>
+                        </div>
+                    ) : (
+                        <div className="divide-y divide-white/5">
+                            {pendingRequests.map(req => (
+                                <div key={req.id} className="p-4 flex items-center justify-between hover:bg-white/5 transition-colors">
+                                    <div>
+                                        <p className="font-bold text-white text-base">{req.name}</p>
+                                        <div className="flex items-center gap-3 mt-1">
+                                            <p className="text-xs text-slate-400 flex items-center gap-1">
+                                                <span className="material-symbols-outlined text-[14px]">mail</span> {req.email}
+                                            </p>
+                                            <p className="text-xs text-slate-400 flex items-center gap-1">
+                                                <span className="material-symbols-outlined text-[14px]">storefront</span> {req.type}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            onClick={() => handleReject(req.id)}
+                                            className="px-4 py-2 rounded-lg bg-red-500/10 text-red-500 font-bold hover:bg-red-500/20 transition-colors text-sm"
+                                        >
+                                            Reject
+                                        </button>
+                                        <button
+                                            onClick={() => handleApprove(req.id)}
+                                            className="px-4 py-2 rounded-lg bg-emerald-500 text-white font-bold hover:bg-emerald-600 transition-colors shadow-lg shadow-emerald-500/20 text-sm flex items-center gap-1"
+                                        >
+                                            <span className="material-symbols-outlined text-[18px]">verified</span>
+                                            Approve
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
             </section>
 
@@ -100,7 +185,7 @@ export default function Dashboard() {
                 <span className="material-symbols-outlined text-primary text-sm animate-pulse">broadcast_on_personal</span>
                 <div className="flex-1 whitespace-nowrap overflow-hidden">
                     <p className="text-xs font-medium text-primary inline-block">
-                        [Live Event] User <span className="font-bold">#49221</span> verified "Glow-Serum V2" in Berlin, Germany...
+                        [System] MockDB initialized. Waiting for new scans...
                     </p>
                 </div>
             </div>

@@ -2,7 +2,7 @@ import React from 'react';
 
 export default function Vouchers() {
     return (
-        <div className="flex-1 p-8 bg-background-dark min-h-screen text-white ml-64 overflow-x-hidden">
+        <div className="p-4 md:p-8 bg-background-dark text-white">
             <header className="flex justify-between items-center mb-12">
                 <div>
                     <p className="text-primary text-[10px] font-bold uppercase tracking-[0.4em] mb-1">Rewards Engine</p>

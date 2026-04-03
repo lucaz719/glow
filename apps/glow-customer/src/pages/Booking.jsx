@@ -1,195 +1,477 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
-import { MapPin, Calendar, Clock, Star, Filter, Share2, Check, Scissors, Sparkles } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { MapPin, Star, Share2, Check, ChevronLeft, Clock, AlertCircle, ChevronRight, Calendar, Home, Info } from 'lucide-react';
+import { MockDB } from '../services/MockDB';
 
-const salons = [
-    {
-        id: 1,
-        name: 'Glow Labs: Men\'s Refining',
-        type: 'men',
-        rating: 4.9,
-        distance: '0.8 mi',
-        image: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?q=80&w=2674&auto=format&fit=crop',
-        services: ['Beard Sculpt', 'Acne Extraction', 'Hydra-Cleanse']
-    },
-    {
-        id: 2,
-        name: 'Lumina Aesthetic Spa',
-        type: 'women',
-        rating: 5.0,
-        distance: '1.2 mi',
-        image: 'https://images.unsplash.com/photo-1600948836101-f9ffda59d250?q=80&w=2636&auto=format&fit=crop',
-        services: ['Bridal Glow', 'Korean Glass Facial', 'LED Therapy']
-    },
-    {
-        id: 3,
-        name: 'The Barber\'s Den',
-        type: 'men',
-        rating: 4.7,
-        distance: '2.5 mi',
-        image: 'https://images.unsplash.com/photo-1503951914290-934c20301876?q=80&w=2673&auto=format&fit=crop',
-        services: ['Classic Shave', 'Scalp Treatment']
-    },
-];
+const TIMES = ['9:00 AM', '10:00 AM', '11:30 AM', '1:00 PM', '2:30 PM', '4:00 PM', '5:30 PM'];
+const DAYS = (() => {
+    const days = [];
+    const today = new Date();
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    for (let i = 0; i < 7; i++) {
+        const d = new Date(today);
+        d.setDate(today.getDate() + i);
+        days.push({
+            label: i === 0 ? 'Today' : dayNames[d.getDay()],
+            num: d.getDate(),
+            full: d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }),
+        });
+    }
+    return days;
+})();
 
-export default function Booking() {
-    const { theme } = useTheme();
-    const [filter, setFilter] = useState('all'); // all, men, women
-    const [selectedSalon, setSelectedSalon] = useState(null);
+export default function Booking({ user }) {
+    const { isDark } = useTheme();
+    const location = useLocation();
+    const navigate = useNavigate();
+    const vendor = location.state?.vendor;
+
+    const [services, setServices] = useState([]);
+    const [selectedService, setSelectedService] = useState(null);
+    const [selectedDay, setSelectedDay] = useState(DAYS[0]);
+    const [selectedTime, setSelectedTime] = useState(null);
+    const [staff, setStaff] = useState([]);
+    const [selectedStaff, setSelectedStaff] = useState(null);
+    const [bookedSlots, setBookedSlots] = useState([]);
     const [sharePantry, setSharePantry] = useState(true);
-    const [bookingStage, setBookingStage] = useState('list'); // list, details, success
+    const [stage, setStage] = useState('book'); // book | success
+    const [loading, setLoading] = useState(false);
+    const [servicesLoading, setServicesLoading] = useState(true);
+    const [error, setError] = useState(null);
 
-    const filteredSalons = salons.filter(s => filter === 'all' || s.type === filter);
+    useEffect(() => {
+        if (vendor?.id) {
+            MockDB.getVendorServices(vendor.id).then(data => {
+                setServices(data);
+                setServicesLoading(false);
+            });
+            MockDB.getStaff(vendor.id).then(data => {
+                setStaff(data);
+            });
+        } else {
+            setServicesLoading(false);
+        }
+    }, [vendor?.id]);
 
-    const handleBook = () => {
-        setBookingStage('success');
-        // Simulate API call sharing data
-        console.log(`Booking confirmed at ${selectedSalon.name}. Data Shared: ${sharePantry}`);
+    // Re-fetch booked slots whenever vendor or selected day changes
+    useEffect(() => {
+        if (vendor?.id && selectedDay?.full) {
+            MockDB.getBookedSlots(vendor.id, selectedDay.full).then(slots => {
+                setBookedSlots(slots);
+                // If the currently selected time got booked, deselect it
+                if (slots.includes(selectedTime)) setSelectedTime(null);
+            });
+        }
+    }, [vendor?.id, selectedDay?.full]);
+
+    const handleBook = async () => {
+        if (!selectedService || !selectedTime) {
+            setError('Please select a service and time slot to continue.');
+            return;
+        }
+        setError(null);
+        setLoading(true);
+        const res = await MockDB.requestBooking({
+            vendorId: vendor.id,
+            vendorName: vendor.name,
+            customerId: user?.id,
+            customerName: user?.name,
+            serviceId: selectedService.id,
+            serviceName: selectedService.name,
+            price: selectedService.price,
+            duration: selectedService.duration,
+            date: selectedDay.full,
+            time: selectedTime,
+            staffId: selectedStaff?.id || null,
+            staffName: selectedStaff?.name || 'Anyone',
+            sharePantry,
+        });
+        setLoading(false);
+        if (res.success) setStage('success');
+        else setError('Booking failed. Please try again.');
     };
 
-    if (bookingStage === 'success') {
+    // No vendor selected — redirect
+    if (!vendor) {
         return (
-            <div className={`min-h-screen p-6 flex flex-col items-center justify-center text-center ${theme.colors.background} ${theme.colors.text}`}>
-                <div className={`w-24 h-24 rounded-full flex items-center justify-center mb-6 animate-bounce ${theme.id === 'noir' ? 'bg-orange-500 text-black' : 'bg-pink-500 text-white'}`}>
-                    <Check size={48} />
+            <div className={`min-h-screen flex flex-col items-center justify-center p-8 gap-6 ${isDark ? 'bg-zinc-950 text-white' : 'bg-gray-50 text-slate-900'}`}>
+                <div className="size-24 rounded-full bg-primary/10 flex items-center justify-center">
+                    <span className="material-symbols-outlined text-primary text-4xl">store</span>
                 </div>
-                <h1 className="text-3xl font-bold mb-2">Booking Confirmed!</h1>
-                <p className="text-gray-400 mb-8">Your appointment is set for Tomorrow at 10:00 AM.</p>
-
-                {sharePantry && (
-                    <div className="bg-gray-800/50 p-4 rounded-xl border border-dashed border-gray-700 max-w-xs mx-auto mb-8">
-                        <div className="flex items-center gap-2 justify-center text-sm font-medium mb-1 text-green-400">
-                            <Share2 size={14} /> Pantry Data Shared
-                        </div>
-                        <p className="text-xs text-gray-500">The aesthetician has received your product list to avoid conflicts.</p>
-                    </div>
-                )}
-
-                <button
-                    onClick={() => { setSelectedSalon(null); setBookingStage('list'); }}
-                    className={`px-8 py-3 rounded-xl font-bold text-white shadow-lg ${theme.colors.primary}`}
-                >
-                    Back to Map
+                <div className="text-center">
+                    <h2 className="text-xl font-bold mb-2">No Salon Selected</h2>
+                    <p className="text-sm text-zinc-400">Please find a salon from the search page to continue booking.</p>
+                </div>
+                <button onClick={() => navigate('/search')} className="px-8 py-3 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-primary/30 active:scale-95 transition-all">
+                    Find a Salon
                 </button>
             </div>
         );
     }
 
-    return (
-        <div className={`min-h-screen pb-24 relative ${theme.colors.background} ${theme.colors.text}`}>
-            {/* Header / Map Placeholder */}
-            <div className="h-64 relative bg-gray-900 overflow-hidden">
-                <div className="absolute inset-0 opacity-40 mix-blend-overlay bg-[url('https://upload.wikimedia.org/wikipedia/commons/e/ec/World_map_blank_without_borders.svg')] bg-cover filter invert" />
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black" />
+    // Success Screen
+    if (stage === 'success') {
+        return (
+            <div className={`min-h-screen flex flex-col ${isDark ? 'bg-zinc-950 text-white' : 'bg-gray-50 text-slate-900'}`}>
+                <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+                    {/* Animated Check */}
+                    <div className="relative mb-8">
+                        <div className="size-32 rounded-full bg-green-500 flex items-center justify-center shadow-2xl shadow-green-500/30 animate-bounce">
+                            <Check size={56} className="text-white" strokeWidth={3} />
+                        </div>
+                        <div className="absolute inset-0 rounded-full bg-green-500/20 scale-125 animate-ping" />
+                    </div>
+                    <h1 className="text-3xl font-black mb-2">Request Sent! 🎉</h1>
+                    <p className={`text-sm mb-8 leading-relaxed ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
+                        Your booking request has been sent to <strong>{vendor.name}</strong>.<br />You'll get notified when they confirm.
+                    </p>
 
-                <div className="absolute bottom-6 left-6 right-6">
-                    <h1 className="text-3xl font-bold mb-1">Find a Pro</h1>
-                    <p className="text-gray-400 text-sm">Certified treatment centers nearby.</p>
-                </div>
-            </div>
-
-            <div className="p-6 -mt-4 relative z-10 rounded-t-3xl bg-inherit border-t border-white/5">
-                {/* Filters */}
-                <div className="flex gap-3 mb-6 overflow-x-auto pb-2 scrollbar-hide">
-                    <button
-                        onClick={() => setFilter('all')}
-                        className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${filter === 'all' ? theme.colors.primary + ' border-transparent' : 'bg-gray-900 border-gray-800 text-gray-400'}`}
-                    >
-                        All
-                    </button>
-                    <button
-                        onClick={() => setFilter('men')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium border transition-colors ${filter === 'men' ? theme.colors.primary + ' border-transparent' : 'bg-gray-900 border-gray-800 text-gray-400'}`}
-                    >
-                        <Scissors size={14} /> Men's
-                    </button>
-                    <button
-                        onClick={() => setFilter('women')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium border transition-colors ${filter === 'women' ? theme.colors.primary + ' border-transparent' : 'bg-gray-900 border-gray-800 text-gray-400'}`}
-                    >
-                        <Sparkles size={14} /> Women's
-                    </button>
-                </div>
-
-                {/* Salon List */}
-                <div className="space-y-4">
-                    {filteredSalons.map(salon => (
-                        <div
-                            key={salon.id}
-                            onClick={() => { setSelectedSalon(salon); setBookingStage('details'); }}
-                            className="bg-gray-900/50 border border-gray-800 rounded-2xl p-4 flex gap-4 cursor-pointer hover:border-gray-600 transition-all"
-                        >
-                            <img src={salon.image} alt={salon.name} className="w-20 h-20 rounded-xl object-cover" />
-                            <div className="flex-1">
-                                <div className="flex justify-between items-start mb-1">
-                                    <h3 className="font-bold text-lg leading-tight">{salon.name}</h3>
-                                    <span className="flex items-center gap-1 text-xs font-bold text-yellow-500 bg-yellow-500/10 px-1.5 py-0.5 rounded">
-                                        <Star size={10} fill="currentColor" /> {salon.rating}
-                                    </span>
-                                </div>
-                                <p className="text-xs text-gray-400 mb-3 flex items-center gap-1">
-                                    <MapPin size={10} /> {salon.distance} • {salon.type === 'men' ? "Men's Grooming" : "Spa & Wellness"}
-                                </p>
-                                <div className="flex flex-wrap gap-1">
-                                    {salon.services.slice(0, 2).map((s, i) => (
-                                        <span key={i} className={`text-[10px] px-2 py-1 rounded bg-gray-800 ${theme.colors.accent}`}>
-                                            {s}
-                                        </span>
-                                    ))}
-                                </div>
+                    {/* Booking Summary Card */}
+                    <div className={`w-full max-w-sm rounded-3xl p-6 border text-left space-y-4 mb-8 ${isDark ? 'bg-zinc-900 border-white/5' : 'bg-white border-black/5'} shadow-xl`}>
+                        <h3 className="font-bold text-xs uppercase tracking-widest text-primary">Booking Summary</h3>
+                        <div className="flex items-center gap-3">
+                            <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                                <span className="material-symbols-outlined text-primary text-lg">spa</span>
+                            </div>
+                            <div>
+                                <p className="font-bold text-sm">{selectedService?.name}</p>
+                                <p className={`text-xs ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>{selectedService?.duration} minutes</p>
+                            </div>
+                            <p className="ml-auto font-black text-primary">${selectedService?.price}</p>
+                        </div>
+                        <div className="h-px bg-current opacity-5 w-full" />
+                        <div className="flex items-center gap-3">
+                            <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                                <Calendar size={18} className="text-primary" />
+                            </div>
+                            <div>
+                                <p className="font-bold text-sm">{selectedDay.full}</p>
+                                <p className={`text-xs ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>{selectedTime}</p>
                             </div>
                         </div>
-                    ))}
-                </div>
-            </div>
-
-            {/* Booking Modal */}
-            {selectedSalon && bookingStage === 'details' && (
-                <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 backdrop-blur-sm animate-in fade-in">
-                    <div className="w-full max-w-md bg-gray-900 border-t border-gray-800 rounded-t-3xl p-6 animate-in slide-in-from-bottom duration-300">
-                        <div className="w-12 h-1 bg-gray-700 rounded-full mx-auto mb-6" />
-
-                        <h2 className="text-2xl font-bold mb-2">{selectedSalon.name}</h2>
-                        <p className="text-gray-400 text-sm mb-6">Select a time for your appointment.</p>
-
-                        <div className="grid grid-cols-3 gap-2 mb-6">
-                            {['10:00 AM', '1:00 PM', '4:30 PM'].map((time, i) => (
-                                <button key={i} className={`py-3 rounded-xl border text-sm font-medium ${i === 0 ? theme.colors.border + ' ' + theme.colors.text : 'border-gray-800 text-gray-500'}`}>
-                                    {time}
-                                </button>
-                            ))}
-                        </div>
-
-                        {/* Pantry Sharing Toggle */}
-                        <div className="bg-black/40 rounded-xl p-4 mb-6 border border-gray-800">
-                            <div className="flex justify-between items-center mb-2">
-                                <div className="flex items-center gap-2">
-                                    <div className={`p-2 rounded-lg ${theme.id === 'noir' ? 'bg-orange-500/20 text-orange-500' : 'bg-pink-500/20 text-pink-500'}`}>
-                                        <Share2 size={18} />
+                        {sharePantry && (
+                            <>
+                                <div className="h-px bg-current opacity-5 w-full" />
+                                <div className="flex items-center gap-3">
+                                    <div className="size-10 rounded-xl bg-green-500/10 flex items-center justify-center">
+                                        <Share2 size={18} className="text-green-500" />
                                     </div>
-                                    <span className="font-bold text-sm">Share Pantry Data</span>
+                                    <div>
+                                        <p className="font-bold text-sm text-green-500">Pantry Data Shared</p>
+                                        <p className={`text-xs ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>Aesthetician notified of your products</p>
+                                    </div>
                                 </div>
-                                <div
-                                    onClick={() => setSharePantry(!sharePantry)}
-                                    className={`w-12 h-6 rounded-full p-1 cursor-pointer transition-colors ${sharePantry ? 'bg-green-500' : 'bg-gray-700'}`}
-                                >
-                                    <div className={`w-4 h-4 rounded-full bg-white shadow-sm transition-transform ${sharePantry ? 'translate-x-6' : 'translate-x-0'}`} />
+                            </>
+                        )}
+                    </div>
+
+                    <div className="flex gap-3 w-full max-w-sm">
+                        <button onClick={() => navigate('/')} className={`flex-1 py-4 rounded-2xl font-bold text-sm ${isDark ? 'bg-zinc-800 text-zinc-300' : 'bg-gray-100 text-slate-700'} active:scale-95 transition-all`}>
+                            Go Home
+                        </button>
+                        <button onClick={() => navigate('/search')} className="flex-1 py-4 rounded-2xl font-bold text-sm bg-primary text-white shadow-lg shadow-primary/30 active:scale-95 transition-all">
+                            Find More
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    const salonBg = isDark ? 'bg-zinc-950' : 'bg-gray-50';
+    const cardBg = isDark ? 'bg-zinc-900' : 'bg-white';
+    const text = isDark ? 'text-white' : 'text-slate-900';
+    const subtle = isDark ? 'text-zinc-400' : 'text-slate-500';
+    const border = isDark ? 'border-white/5' : 'border-black/5';
+
+    return (
+        <div className={`min-h-screen ${salonBg} ${text} pb-32`}>
+            {/* Hero Banner */}
+            <div className="relative h-72 overflow-hidden">
+                <div
+                    className="absolute inset-0 bg-cover bg-center scale-105"
+                    style={{ backgroundImage: `url('https://images.unsplash.com/photo-1600948836101-f9ffda59d250?q=80&w=800&auto=format&fit=crop')` }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
+
+                {/* Back button */}
+                <div className="absolute top-5 left-5 right-5 flex items-center justify-between pointer-events-none">
+                    <button
+                        onClick={() => navigate('/search')}
+                        className="size-10 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white active:scale-95 transition-all pointer-events-auto"
+                    >
+                        <ChevronLeft size={20} />
+                    </button>
+                    <button
+                        onClick={() => navigate('/')}
+                        className="size-10 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white active:scale-95 transition-all pointer-events-auto"
+                    >
+                        <Home size={18} />
+                    </button>
+                </div>
+
+                {/* Salon Info */}
+                <div className="absolute bottom-0 left-0 right-0 p-6">
+                    <div className="flex items-end justify-between">
+                        <div>
+                            <div className="flex items-center gap-2 mb-2">
+                                <span className="text-[10px] font-black bg-primary text-white px-2 py-0.5 rounded-full uppercase tracking-widest">Open Now</span>
+                                <div className="flex items-center gap-1">
+                                    <Star size={12} fill="#fbbf24" className="text-yellow-400" />
+                                    <span className="text-yellow-400 text-xs font-bold">4.9</span>
+                                    <span className="text-white/50 text-xs">(128 reviews)</span>
                                 </div>
                             </div>
-                            <p className="text-xs text-gray-500 leading-relaxed">
-                                Allowing access lets {selectedSalon.name} see your current routine products (e.g., Retinol, Acids) to prevent chemical burns during treatment. <span className="text-gray-300 underline">Privacy Policy</span>
+                            <h1 className="text-2xl font-black text-white leading-tight">{vendor.name}</h1>
+                            <p className="text-white/60 text-sm flex items-center gap-1 mt-1">
+                                <MapPin size={12} /> {vendor.area || 'Nearby'}
                             </p>
-                        </div>
-
-                        <div className="flex gap-4">
-                            <button onClick={() => setSelectedSalon(null)} className="flex-1 py-4 rounded-xl font-bold bg-gray-800 text-gray-400">Cancel</button>
-                            <button onClick={handleBook} className={`flex-1 py-4 rounded-xl font-bold text-white shadow-lg ${theme.colors.primary}`}>
-                                Confirm Booking
-                            </button>
                         </div>
                     </div>
                 </div>
-            )}
+            </div>
+
+            {/* Rounded content panel */}
+            <div className={`relative -mt-4 rounded-t-[2rem] ${salonBg} px-5 pt-6`}>
+
+                {/* Error */}
+                {error && (
+                    <div className="mb-4 p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-3 text-red-400">
+                        <AlertCircle size={18} />
+                        <p className="text-sm font-medium">{error}</p>
+                    </div>
+                )}
+
+                {/* ── SERVICE SELECTION ── */}
+                <section className="mb-8">
+                    <h2 className={`font-bold text-xs uppercase tracking-widest ${subtle} mb-4`}>Select a Service</h2>
+                    {servicesLoading ? (
+                        <div className="space-y-3">
+                            {[1, 2, 3].map(i => (
+                                <div key={i} className={`h-20 rounded-2xl ${isDark ? 'bg-zinc-800' : 'bg-gray-100'} animate-pulse`} />
+                            ))}
+                        </div>
+                    ) : services.length > 0 ? (
+                        <div className="space-y-3">
+                            {services.map(service => {
+                                const selected = selectedService?.id === service.id;
+                                return (
+                                    <div
+                                        key={service.id}
+                                        onClick={() => setSelectedService(service)}
+                                        className={`rounded-2xl p-4 flex items-center justify-between border cursor-pointer transition-all active:scale-[0.98] ${selected
+                                            ? 'bg-primary/10 border-primary/50 shadow-lg shadow-primary/10'
+                                            : `${cardBg} ${border}`
+                                            }`}
+                                    >
+                                        <div className="flex items-center gap-4">
+                                            <div className={`size-12 rounded-xl flex items-center justify-center ${selected ? 'bg-primary' : isDark ? 'bg-zinc-800' : 'bg-gray-100'}`}>
+                                                <span className={`material-symbols-outlined text-xl ${selected ? 'text-white' : 'text-primary'}`}>spa</span>
+                                            </div>
+                                            <div>
+                                                <p className={`font-bold text-sm ${selected ? 'text-primary' : text}`}>{service.name}</p>
+                                                <p className={`text-xs flex items-center gap-1 mt-0.5 ${subtle}`}>
+                                                    <Clock size={10} /> {service.duration} min
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-3">
+                                            <p className={`font-black text-base ${selected ? 'text-primary' : text}`}>${service.price}</p>
+                                            <div className={`size-6 rounded-full border-2 flex items-center justify-center transition-all ${selected ? 'bg-primary border-primary' : isDark ? 'border-zinc-600' : 'border-gray-200'}`}>
+                                                {selected && <Check size={12} className="text-white" strokeWidth={3} />}
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    ) : (
+                        <div className={`text-center py-10 rounded-2xl border ${isDark ? 'bg-zinc-900 border-white/5' : 'bg-white border-black/5'}`}>
+                            <span className="material-symbols-outlined text-4xl text-primary/30 mb-2">spa</span>
+                            <p className={`font-bold ${text}`}>No services listed yet</p>
+                            <p className={`text-xs mt-1 ${subtle}`}>The vendor hasn't added any services.</p>
+                        </div>
+                    )}
+                </section>
+
+                {/* ── STAFF SELECTION ── */}
+                {staff.length > 0 && (
+                    <section className="mb-8">
+                        <div className="flex items-center justify-between mb-4">
+                            <h2 className={`font-bold text-xs uppercase tracking-widest ${subtle}`}>Select a Specialist (Optional)</h2>
+                            {selectedStaff && (
+                                <button
+                                    onClick={() => setSelectedStaff(null)}
+                                    className="text-[10px] font-black text-primary uppercase tracking-widest"
+                                >
+                                    Clear Selection
+                                </button>
+                            )}
+                        </div>
+                        <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2">
+                            {staff.map(member => {
+                                const selected = selectedStaff?.id === member.id;
+                                return (
+                                    <div
+                                        key={member.id}
+                                        onClick={() => setSelectedStaff(selected ? null : member)}
+                                        className={`flex-none w-32 rounded-3xl p-4 border transition-all cursor-pointer relative overflow-hidden ${selected
+                                            ? 'bg-primary/10 border-primary shadow-lg shadow-primary/10'
+                                            : `${cardBg} ${border}`
+                                            }`}
+                                    >
+                                        <div className="flex flex-col items-center text-center">
+                                            <div className="size-16 rounded-2xl bg-zinc-100 dark:bg-zinc-800 border border-primary/10 overflow-hidden mb-3">
+                                                {member.image ? (
+                                                    <img src={member.image} alt={member.name} className="w-full h-full object-cover" />
+                                                ) : (
+                                                    <span className="material-symbols-outlined text-3xl text-primary/30 flex items-center justify-center h-full">person</span>
+                                                )}
+                                            </div>
+                                            <p className={`font-bold text-xs truncate w-full ${selected ? 'text-primary' : text}`}>{member.name}</p>
+                                            <p className={`text-[10px] mt-0.5 ${subtle} truncate w-full`}>{member.role}</p>
+                                            <div className="flex items-center gap-0.5 mt-2">
+                                                <Star size={10} fill="#fbbf24" className="text-yellow-400" />
+                                                <span className="text-[10px] font-bold">{member.rating > 0 ? member.rating : 'New'}</span>
+                                            </div>
+                                        </div>
+                                        {selected && (
+                                            <div className="absolute top-2 right-2 size-5 rounded-full bg-primary flex items-center justify-center shadow-md">
+                                                <Check size={10} className="text-white" strokeWidth={4} />
+                                            </div>
+                                        )}
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                navigate(`/staff/${member.id}`);
+                                            }}
+                                            className="absolute top-2 left-2 size-6 rounded-lg bg-white/20 hover:bg-white/40 backdrop-blur-md flex items-center justify-center text-white transition-all shadow-sm"
+                                            title="View Profile & Reviews"
+                                        >
+                                            <Info size={14} />
+                                        </button>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </section>
+                )}
+
+                {/* ── DATE SELECTION ── */}
+                <section className="mb-8">
+                    <h2 className={`font-bold text-xs uppercase tracking-widest ${subtle} mb-4`}>Select a Date</h2>
+                    <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+                        {DAYS.map((day) => {
+                            const selected = selectedDay.full === day.full;
+                            return (
+                                <button
+                                    key={day.full}
+                                    onClick={() => setSelectedDay(day)}
+                                    className={`flex-none flex flex-col items-center gap-1 py-3 px-4 rounded-2xl border transition-all active:scale-95 ${selected
+                                        ? 'bg-primary border-primary shadow-lg shadow-primary/30 text-white'
+                                        : `${cardBg} ${border} ${subtle}`
+                                        }`}
+                                >
+                                    <span className={`text-[10px] font-bold uppercase ${selected ? 'text-white/70' : ''}`}>{day.label}</span>
+                                    <span className={`text-xl font-black ${selected ? 'text-white' : text}`}>{day.num}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                </section>
+
+                {/* ── TIME SELECTION ── */}
+                <section className="mb-8">
+                    <h2 className={`font-bold text-xs uppercase tracking-widest ${subtle} mb-4`}>Select a Time</h2>
+                    <div className="grid grid-cols-4 gap-2">
+                        {TIMES.map(time => {
+                            const selected = selectedTime === time;
+                            const booked = bookedSlots.includes(time);
+                            return (
+                                <button
+                                    key={time}
+                                    onClick={() => !booked && setSelectedTime(time)}
+                                    disabled={booked}
+                                    className={`py-3 rounded-xl text-xs font-bold border transition-all relative overflow-hidden ${booked
+                                        ? `cursor-not-allowed ${isDark ? 'bg-zinc-900 border-zinc-800 text-zinc-700' : 'bg-gray-100 border-gray-100 text-gray-300'}`
+                                        : selected
+                                            ? 'bg-primary border-primary text-white shadow-md shadow-primary/30 active:scale-95'
+                                            : `${cardBg} ${border} ${subtle} active:scale-95`
+                                        }`}
+                                >
+                                    {booked ? (
+                                        <span className="flex flex-col items-center gap-0.5 leading-none">
+                                            <span className="line-through">{time}</span>
+                                            <span className={`text-[8px] font-black uppercase tracking-widest ${isDark ? 'text-zinc-700' : 'text-gray-400'}`}>Taken</span>
+                                        </span>
+                                    ) : time}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </section>
+
+
+                {/* ── PANTRY SHARING ── */}
+                <section className="mb-8">
+                    <div className={`${cardBg} border ${border} rounded-3xl p-5`}>
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                <div className={`size-12 rounded-2xl flex items-center justify-center ${sharePantry ? 'bg-green-500/10' : isDark ? 'bg-zinc-800' : 'bg-gray-100'}`}>
+                                    <Share2 size={20} className={sharePantry ? 'text-green-500' : subtle} />
+                                </div>
+                                <div>
+                                    <p className={`font-bold text-sm ${text}`}>Share Pantry Data</p>
+                                    <p className={`text-xs mt-0.5 ${subtle}`}>Helps avoid product conflicts</p>
+                                </div>
+                            </div>
+                            {/* Toggle */}
+                            <button
+                                onClick={() => setSharePantry(!sharePantry)}
+                                className={`w-14 h-7 rounded-full p-1 transition-all duration-300 ${sharePantry ? 'bg-green-500' : isDark ? 'bg-zinc-700' : 'bg-gray-200'}`}
+                            >
+                                <div className={`size-5 rounded-full bg-white shadow-md transition-transform duration-300 ${sharePantry ? 'translate-x-7' : 'translate-x-0'}`} />
+                            </button>
+                        </div>
+                        {sharePantry && (
+                            <p className={`text-xs mt-3 pt-3 border-t ${border} ${subtle} leading-relaxed`}>
+                                Your product list will be securely shared with <strong className={text}>{vendor.name}</strong> so they can personalize your treatment safely.
+                            </p>
+                        )}
+                    </div>
+                </section>
+            </div>
+
+            {/* Sticky Bottom CTA */}
+            <div className={`fixed bottom-0 left-0 right-0 p-5 ${isDark ? 'bg-zinc-950/95' : 'bg-gray-50/95'} backdrop-blur-xl border-t ${border}`}>
+                {selectedService && (
+                    <div className="flex items-center justify-between mb-3 px-1">
+                        <div>
+                            <p className={`text-xs font-bold ${subtle}`}>{selectedService.name}</p>
+                            <p className={`text-[10px] ${subtle}`}>{selectedDay.label} {selectedTime ? `• ${selectedTime}` : '— pick a time'}</p>
+                        </div>
+                        <p className="font-black text-lg text-primary">${selectedService.price}</p>
+                    </div>
+                )}
+                <button
+                    onClick={handleBook}
+                    disabled={loading}
+                    className="w-full py-4 rounded-2xl font-black text-white bg-primary shadow-xl shadow-primary/30 active:scale-[0.98] transition-all disabled:opacity-60 flex items-center justify-center gap-2"
+                >
+                    {loading ? (
+                        <>
+                            <div className="size-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                            Sending Request...
+                        </>
+                    ) : (
+                        <>
+                            <Calendar size={18} />
+                            {selectedService ? 'Request Appointment' : 'Select a Service to Book'}
+                        </>
+                    )}
+                </button>
+            </div>
         </div>
     );
 }

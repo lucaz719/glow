@@ -1,10 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { getVendorTokens, mintToken } from '../services/firestoreService';
+import { MockDB } from '../services/MockDB'; // UPDATED: Use MockDB
 
 export default function Inventory() {
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [selectedProduct, setSelectedProduct] = useState(null);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [editingProduct, setEditingProduct] = useState(null);
+
+    // Modal Form State
+    const [formData, setFormData] = useState({
+        name: '',
+        brand: '',
+        price: '1000',
+        remainingStock: '100',
+        image: ''
+    });
 
     useEffect(() => {
         loadProducts();
@@ -12,25 +23,86 @@ export default function Inventory() {
 
     const loadProducts = async () => {
         setLoading(true);
-        const tokens = await getVendorTokens();
-        // Use real data if available, else standard fallback for demo
-        setProducts(tokens.length > 0 ? tokens : [
-            { id: 'MOCK-8821', name: 'Rose Radiance Elixir', brand: 'GlowLabs', batchId: 'B-2024-001', remainingStock: 154, status: 'Active', size: '30ml', pao: '12M', ingredients: 'Water, Sodium Hyaluronate, Rose Extract', image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAM04ipZC8WjCOv8N1Pqv6eQ7W7s_f_NLzF8wathy-4yIIti3EVBPhBHBFTWvZMtVFZiwcukaR73xPG6cNWyZJNxwId1KCDYfXj9-b2BmVdSlVpp44CTszwELzF9y_rn4mAtYHYmHbkomJSix6TfGUyIft4WDjWzgQjNiQ8JBat83sG-4fGBSVR9ARelaed1tD-HUE2NaVPcqnk1Ke8nCqJWFqWq7Qd5VYDyD3OjqMR-QPm7jtMhkMmFZryPB4Fu8PyRvzBX3A6lxPb', description: 'Deep hydration for all skin types.' },
-            { id: 'MOCK-8822', name: 'Vitamin C Complex', brand: 'GlowLabs', batchId: 'B-2024-002', remainingStock: 42, status: 'Low Stock', size: '50ml', pao: '6M', ingredients: 'Ascorbic Acid, Ferulic Acid', image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAtYYS9NQSJyjQ2iJlD6W1N8yzg6kd4jgRbUq7Aw7tNLhNZCklbyQYt3PQq7ACj8-hSCGlCvkR4P1UwUymRv7-WgHkFmWIRZ8w7HfqZC6P8FZtHwRdn-SAgQsj87TaXTjzf3ay1YR0_r2DERT5CoMnAWc_RKcNVjfF1qKRLs8ThiHsWO-0hCDFiUkfikTXKm6DNXdM95Tu2E69aiY6b7w4uYx4d45P5QuLNEpzbO-1T0nOa5zW8yG6CzPQFp5e8a_fdwNvD6HdVqVYV', description: 'Brightening antioxidant serum.' },
-            { id: 'MOCK-8823', name: 'Crème de la Mer', brand: 'GlowLabs', batchId: 'B-2024-003', remainingStock: 0, status: 'Out of Stock', size: '15ml', pao: '18M', ingredients: 'Squalane, Rosehip Oil, Sea Kelp', image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAodga8AMWsTtSG9lYsLIoONbb2BsT9t6u_g2-3ooHKuwnZupSa1aHtPqRRFzRnXY4KlNbFDIbGxHTndyWlbaP4kIDiCSQf0siKHuy_BEfVsBQeKiXzjTvImnjG1cgPbTzrl3gW-Rsl-wtO-49_Ukf80BSlrjlIXOt1A2oHRbMJIe669gWZL8OZN5kDn-WQ-5Qm9n1picBs23LBedH8kVwK8kZeGfrtcFZOrDDL16oTtQgIwkqXiHuM1dqjsZX7lFfXUpA3fOvGOsRm', description: 'Legendary restorative treatment.' },
-        ]);
+        // UPDATED: Get from MockDB
+        const dbProducts = await MockDB.getProducts();
+        setProducts(dbProducts.length > 0 ? dbProducts : []);
         setLoading(false);
     };
 
-    const handleMint = async () => {
-        const name = prompt("Product Name:");
-        if (!name) return;
-        const result = await mintToken({ name, batchId: 'B-NEW', initialStock: 100, brand: 'GlowLabs' });
-        if (result.success) loadProducts();
+    const handleFileChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setFormData(prev => ({ ...prev, image: reader.result }));
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    const handleOpenMint = () => {
+        setEditingProduct(null);
+        setFormData({ name: '', brand: '', price: '1000', remainingStock: '100', image: '' });
+        setIsModalOpen(true);
+    };
+
+    const handleOpenEdit = (product) => {
+        setEditingProduct(product);
+        setFormData({
+            name: product.name || '',
+            brand: product.brand || '',
+            price: product.price?.toString() || '1000',
+            remainingStock: product.remainingStock?.toString() || '100',
+            image: product.image || ''
+        });
+        setIsModalOpen(true);
+    };
+
+    const handleSave = async (e) => {
+        e.preventDefault();
+
+        const payload = {
+            name: formData.name,
+            brand: formData.brand,
+            price: parseInt(formData.price) || 1000,
+            remainingStock: parseInt(formData.remainingStock) || 100,
+            image: formData.image || `https://ui-avatars.com/api/?name=${formData.name}&background=random&size=200`
+        };
+
+        let result;
+        if (editingProduct) {
+            result = await MockDB.updateProduct(editingProduct.id, payload);
+            if (result.success && selectedProduct?.id === editingProduct.id) {
+                setSelectedProduct({ ...selectedProduct, ...payload });
+            }
+        } else {
+            payload.batchId = `B-${Date.now().toString().slice(-4)}`;
+            result = await MockDB.mintProduct(payload);
+        }
+
+        if (result.success) {
+            setIsModalOpen(false);
+            loadProducts();
+        } else {
+            alert(result.message);
+        }
+    };
+
+    const handleDelete = async () => {
+        if (!selectedProduct) return;
+        if (confirm(`Are you sure you want to permanently delete ${selectedProduct.name}?`)) {
+            const result = await MockDB.deleteProduct(selectedProduct.id);
+            if (result.success) {
+                setSelectedProduct(null);
+                loadProducts();
+            } else {
+                alert(result.message);
+            }
+        }
     };
 
     return (
-        <div className="min-h-screen bg-background-dark text-white p-8 ml-64 transition-all overflow-x-hidden">
+        <div className="bg-background-dark text-white p-4 md:p-8 transition-all">
             {/* Header Area */}
             <div className="flex justify-between items-center mb-12">
                 <div>
@@ -38,7 +110,7 @@ export default function Inventory() {
                     <h1 className="font-display text-4xl font-bold tracking-tight">Product Console</h1>
                 </div>
                 <button
-                    onClick={handleMint}
+                    onClick={handleOpenMint}
                     className="group relative flex items-center justify-center overflow-hidden rounded-full h-14 px-8 bg-primary text-white transition-all hover:scale-[1.02] shadow-lg shadow-primary/25"
                 >
                     <span className="relative z-10 text-xs font-bold tracking-widest uppercase flex items-center gap-2">
@@ -161,10 +233,121 @@ export default function Inventory() {
 
                         {/* Footer Actions */}
                         <div className="pt-10 flex gap-4">
-                            <button className="flex-1 py-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl font-bold transition-all text-sm uppercase tracking-widest">Edit Details</button>
-                            <button className="flex-1 py-4 bg-primary text-white rounded-xl font-bold transition-all text-sm uppercase tracking-widest shadow-lg shadow-primary/20">Manage Stock</button>
+                            <button
+                                onClick={() => handleOpenEdit(selectedProduct)}
+                                className="flex-1 py-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl font-bold transition-all text-sm uppercase tracking-widest text-primary"
+                            >
+                                Edit Details
+                            </button>
+                            <button
+                                onClick={handleDelete}
+                                className="flex-1 py-4 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white rounded-xl font-bold transition-all text-sm uppercase tracking-widest"
+                            >
+                                Delete
+                            </button>
                         </div>
                     </div>
+                </div>
+            )}
+
+            {/* Edit/Mint Modal */}
+            {isModalOpen && (
+                <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+                    <form onSubmit={handleSave} className="bg-zinc-900 border border-white/10 rounded-2xl p-8 max-w-md w-full shadow-2xl animate-in zoom-in-95 duration-200">
+                        <h2 className="text-2xl font-display font-bold text-white mb-6">
+                            {editingProduct ? 'Edit Product' : 'Mint New Asset'}
+                        </h2>
+
+                        <div className="space-y-4">
+                            {/* Image Upload Area */}
+                            <div>
+                                <label className="text-xs uppercase tracking-widest font-bold text-zinc-500 block mb-2">Product Image</label>
+                                <div className="border-2 border-dashed border-white/10 rounded-xl p-4 text-center hover:border-primary/50 transition-colors relative cursor-pointer">
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={handleFileChange}
+                                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                    />
+                                    {formData.image ? (
+                                        <div className="h-32 w-full flex items-center justify-center bg-zinc-950 rounded-lg overflow-hidden">
+                                            <img src={formData.image} alt="Preview" className="h-full object-contain" />
+                                        </div>
+                                    ) : (
+                                        <div className="py-8">
+                                            <span className="material-symbols-outlined text-zinc-500 text-4xl mb-2">add_photo_alternate</span>
+                                            <p className="text-sm text-zinc-400">Click to upload image</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="text-xs uppercase tracking-widest font-bold text-zinc-500 block mb-2">Product Name</label>
+                                <input
+                                    required
+                                    type="text"
+                                    value={formData.name}
+                                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                    className="w-full bg-zinc-950 border border-white/10 rounded-lg p-3 text-white focus:outline-none focus:border-primary"
+                                    placeholder="e.g. Glowing Serum"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="text-xs uppercase tracking-widest font-bold text-zinc-500 block mb-2">Brand</label>
+                                <input
+                                    required
+                                    type="text"
+                                    value={formData.brand}
+                                    onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
+                                    className="w-full bg-zinc-950 border border-white/10 rounded-lg p-3 text-white focus:outline-none focus:border-primary"
+                                    placeholder="e.g. GlowLabs"
+                                />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="text-xs uppercase tracking-widest font-bold text-zinc-500 block mb-2">Price (Credits)</label>
+                                    <input
+                                        required
+                                        type="number"
+                                        min="0"
+                                        value={formData.price}
+                                        onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                                        className="w-full bg-zinc-950 border border-white/10 rounded-lg p-3 text-white focus:outline-none focus:border-primary"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-xs uppercase tracking-widest font-bold text-zinc-500 block mb-2">Stock Level</label>
+                                    <input
+                                        required
+                                        type="number"
+                                        min="0"
+                                        value={formData.remainingStock}
+                                        onChange={(e) => setFormData({ ...formData, remainingStock: e.target.value })}
+                                        className="w-full bg-zinc-950 border border-white/10 rounded-lg p-3 text-white focus:outline-none focus:border-primary"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="mt-8 flex gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setIsModalOpen(false)}
+                                className="flex-1 py-3 px-4 bg-white/5 hover:bg-white/10 rounded-xl text-white font-bold text-sm tracking-wide"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                className="flex-1 py-3 px-4 bg-primary hover:bg-primary-dark rounded-xl text-white font-bold text-sm tracking-wide shadow-lg shadow-primary/20"
+                            >
+                                {editingProduct ? 'Save Changes' : 'Mint Asset'}
+                            </button>
+                        </div>
+                    </form>
                 </div>
             )}
         </div>

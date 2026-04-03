@@ -16,19 +16,22 @@ function App() {
   return (
     <ThemeProvider>
       <BrowserRouter>
-        <div className="min-h-screen bg-background-light dark:bg-background-dark text-slate-900 dark:text-white transition-colors duration-300">
+        <div className="min-h-screen">
           <MobileAdminNav />
           <Sidebar />
-          <Suspense fallback={<div className="ml-64 p-8 text-gray-500 font-mono">INITIALIZING GOD MODE...</div>}>
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/moderation" element={<Moderation />} />
-              <Route path="/finance" element={<Finance />} />
-              <Route path="/forensics" element={<Forensics />} />
-              <Route path="/vendors" element={<Vendors />} />
-              <Route path="/gemini" element={<GeminiControl />} />
-            </Routes>
-          </Suspense>
+
+          <main className="md:ml-72 min-h-screen pb-24 transition-all duration-300">
+            <Suspense fallback={<div className="p-20 flex items-center justify-center text-primary font-mono tracking-widest">INITIALIZING GOD MODE...</div>}>
+              <Routes>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/moderation" element={<Moderation />} />
+                <Route path="/finance" element={<Finance />} />
+                <Route path="/forensics" element={<Forensics />} />
+                <Route path="/vendors" element={<Vendors />} />
+                <Route path="/gemini" element={<GeminiControl />} />
+              </Routes>
+            </Suspense>
+          </main>
         </div>
       </BrowserRouter>
     </ThemeProvider>

@@ -1,6 +1,6 @@
 export default function Refills() {
     return (
-        <div className="p-8 bg-black min-h-screen text-white pl-64">
+        <div className="p-4 md:p-8 bg-black text-white">
             <h1 className="text-3xl font-bold mb-8">Refill Management</h1>
             <div className="grid grid-cols-3 gap-6">
                 {/* Card for refill station status */}

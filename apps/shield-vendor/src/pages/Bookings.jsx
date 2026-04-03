@@ -1,179 +1,323 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { MockDB } from '../services/MockDB';
+import { Check, X, Clock, Calendar, User, DollarSign, ChevronDown, CheckCircle, XCircle } from 'lucide-react';
 
-export default function Bookings() {
+const STATUS_CONFIG = {
+    PENDING: { label: 'Pending', color: 'text-amber-400', bg: 'bg-amber-400/10', border: 'border-amber-400/20' },
+    ACCEPTED: { label: 'Confirmed', color: 'text-green-400', bg: 'bg-green-400/10', border: 'border-green-400/20' },
+    DENIED: { label: 'Declined', color: 'text-red-400', bg: 'bg-red-400/10', border: 'border-red-400/20' },
+    COMPLETED: { label: 'Completed', color: 'text-purple-400', bg: 'bg-purple-400/10', border: 'border-purple-400/20' },
+    CANCELLED: { label: 'Cancelled', color: 'text-zinc-500', bg: 'bg-zinc-500/10', border: 'border-zinc-500/20' },
+};
+
+export default function Bookings({ vendor }) {
+    const [bookings, setBookings] = useState([]);
+    const [staffList, setStaffList] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [activeTab, setActiveTab] = useState('pending');
+    const [expandedId, setExpandedId] = useState(null);
+    const [actionLoading, setActionLoading] = useState(null);
+
+    const load = async () => {
+        if (!vendor?.id) return;
+        setLoading(true);
+        const data = await MockDB.getBookings(vendor.id, 'vendor');
+        setBookings(data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+        const sData = await MockDB.getStaff(vendor.id);
+        setStaffList(sData);
+        setLoading(false);
+    };
+
+    useEffect(() => {
+        load();
+        const interval = setInterval(load, 10000);
+        return () => clearInterval(interval);
+    }, [vendor?.id]);
+
+    const handleAction = async (bookingId, action, staffId = null) => {
+        setActionLoading(bookingId + action);
+        if (action === 'COMPLETE') {
+            await MockDB.completeBooking(bookingId);
+        } else if (action === 'CANCEL') {
+            await MockDB.cancelBooking(bookingId, 'vendor');
+        } else {
+            await MockDB.handleBookingRequest(bookingId, action, staffId);
+        }
+        setActionLoading(null);
+        load();
+    };
+
+    const pending = bookings.filter(b => b.status === 'PENDING');
+    const confirmed = bookings.filter(b => b.status === 'ACCEPTED');
+    const completed = bookings.filter(b => b.status === 'COMPLETED');
+    const cancelled = bookings.filter(b => b.status === 'CANCELLED' || b.status === 'DENIED');
+
+    const TABS = [
+        { key: 'pending', label: 'Requests', list: pending, dot: 'bg-amber-400' },
+        { key: 'confirmed', label: 'Confirmed', list: confirmed, dot: 'bg-green-400' },
+        { key: 'completed', label: 'Completed', list: completed, dot: 'bg-purple-400' },
+        { key: 'cancelled', label: 'Cancelled', list: cancelled, dot: 'bg-zinc-500' },
+    ];
+
+    const shown = TABS.find(t => t.key === activeTab)?.list ?? [];
+    const totalRevenue = completed.reduce((sum, b) => sum + (Number(b.price) || 0), 0);
+
     return (
-        <div className="flex-1 p-8 bg-background-dark min-h-screen text-white ml-64 overflow-x-hidden">
-            <header className="flex justify-between items-center mb-12">
-                <div>
-                    <p className="text-primary text-[10px] font-bold uppercase tracking-[0.4em] mb-1">Clinic Operations</p>
-                    <h1 className="font-display text-4xl font-bold tracking-tight">Salon Bookings</h1>
-                </div>
-                <div className="flex gap-4">
-                    <button className="bg-white/5 border border-white/10 px-6 py-4 rounded-full flex items-center gap-2 hover:bg-white/10 transition-all font-bold text-[10px] uppercase tracking-widest text-zinc-400">
-                        <span className="material-symbols-outlined text-lg">calendar_today</span> Today
-                    </button>
-                    <button className="group relative flex items-center justify-center overflow-hidden rounded-full h-14 px-8 bg-primary text-white transition-all hover:scale-[1.02] shadow-lg shadow-primary/25">
-                        <span className="relative z-10 text-xs font-bold tracking-widest uppercase flex items-center gap-2">
-                            <span className="material-symbols-outlined text-xl">schedule</span>
-                            Manage Slots
-                        </span>
-                        <div className="absolute inset-0 bg-gradient-to-tr from-white/0 via-white/10 to-white/0 -translate-x-full group-hover:translate-x-full transition-transform duration-700"></div>
-                    </button>
-                </div>
-            </header>
-
-            {/* Mobile Agenda View */}
-            <div className="md:hidden space-y-6">
-                <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-display font-bold text-xl">Today's Agenda</h3>
-                    <span className="text-xs font-bold text-zinc-500">Oct 24</span>
-                </div>
-                <MobileAppointmentCard
-                    time="10:00 AM"
-                    client="Jessica Williams"
-                    service="Hydrafacial Deluxe"
-                    status="Confirmed"
-                />
-                <MobileAppointmentCard
-                    time="11:30 AM"
-                    client="Mark Stevens"
-                    service="Chemical Peel"
-                    status="Checked In"
-                    active
-                />
-                <MobileAppointmentCard
-                    time="02:00 PM"
-                    client="Sarah Connor"
-                    service="Consultation"
-                    status="Pending"
-                />
+        <div className="flex-1 p-4 md:p-8 bg-background-dark text-white">
+            {/* Header */}
+            <div className="mb-10">
+                <p className="text-primary text-[10px] font-bold uppercase tracking-[0.4em] mb-1">Manage</p>
+                <h1 className="font-display text-4xl font-black tracking-tight">Bookings</h1>
             </div>
 
-            {/* Desktop View */}
-            <div className="hidden md:grid grid-cols-12 gap-8">
-                {/* Calendar Sidebar */}
-                <div className="col-span-4 space-y-8">
-                    <div className="glass-card border-white/5 rounded-[2rem] p-8 shadow-2xl">
-                        <h3 className="font-display font-bold text-lg mb-6 flex items-center gap-2 text-gold">
-                            <span className="material-symbols-outlined text-primary">event_available</span> Availability
-                        </h3>
-                        <div className="grid grid-cols-7 gap-2 text-center text-[9px] text-zinc-500 font-black uppercase mb-6 tracking-widest">
-                            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => <div key={d}>{d}</div>)}
-                        </div>
-                        <div className="grid grid-cols-7 gap-2 text-center text-xs">
-                            {Array.from({ length: 31 }).map((_, i) => (
-                                <div key={i} className={`h-10 flex items-center justify-center rounded-xl cursor-pointer transition-all duration-300 font-bold ${i === 20 ? 'bg-primary text-white shadow-lg shadow-primary/30 scale-105' : 'text-zinc-500 hover:bg-white/5 hover:text-white'}`}>
-                                    {i + 1}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div className="glass-card border-white/5 rounded-[2rem] p-8 shadow-2xl">
-                        <h3 className="font-display font-bold text-lg mb-8 text-gold">Practitioners</h3>
-                        <div className="space-y-6">
-                            <ShiftCard name="Sarah Jenkins" role="Master Aesthetician" status="On Duty" color="bg-emerald-500" />
-                            <ShiftCard name="Michael Ross" role="Medical Facialist" status="Fully Booked" color="bg-primary" />
-                        </div>
-                    </div>
-                </div>
-
-                {/* Timeline View */}
-                <div className="col-span-8 flex flex-col gap-6">
-                    <div className="flex items-center gap-4 mb-2">
-                        <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                        <h3 className="font-display font-bold text-xl">Live Timeline</h3>
-                    </div>
-
-                    <AppointmentCard
-                        time="10:00 AM"
-                        client="Jessica Williams"
-                        guest="Ref: #JD-882"
-                        service="Hydrafacial Deluxe"
-                        duration="60 min session"
-                        practitioner="Sarah J."
-                    />
-                    <AppointmentCard
-                        time="11:30 AM"
-                        client="Mark Stevens"
-                        guest="V.I.P Member"
-                        service="Deep Sea Chemical Peel"
-                        duration="45 min session"
-                        practitioner="Michael R."
-                    />
-                </div>
+            {/* Stats Row */}
+            <div className="grid grid-cols-4 gap-5 mb-10">
+                <StatCard icon={<Clock size={20} />} label="Pending" value={pending.length} color="text-amber-400" bg="bg-amber-400/10" urgent={pending.length > 0} />
+                <StatCard icon={<Check size={20} />} label="Confirmed" value={confirmed.length} color="text-green-400" bg="bg-green-400/10" />
+                <StatCard icon={<CheckCircle size={20} />} label="Completed" value={completed.length} color="text-purple-400" bg="bg-purple-400/10" />
+                <StatCard icon={<DollarSign size={20} />} label="Revenue" value={`$${totalRevenue}`} color="text-primary" bg="bg-primary/10" />
             </div>
+
+            {/* Tab Pills */}
+            <div className="flex gap-3 mb-8 flex-wrap">
+                {TABS.map(tab => (
+                    <button
+                        key={tab.key}
+                        onClick={() => setActiveTab(tab.key)}
+                        className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-xs uppercase tracking-widest transition-all ${activeTab === tab.key
+                            ? 'bg-primary text-white shadow-lg shadow-primary/30'
+                            : 'bg-white/5 text-zinc-400 hover:bg-white/10'
+                            }`}
+                    >
+                        {tab.label}
+                        {tab.list.length > 0 && (
+                            <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-black ${activeTab === tab.key ? 'bg-white/20' : 'bg-white/10'}`}>
+                                {tab.list.length}
+                            </span>
+                        )}
+                    </button>
+                ))}
+            </div>
+
+            {/* Booking Cards */}
+            {loading ? (
+                <div className="space-y-4">
+                    {[1, 2, 3].map(i => (
+                        <div key={i} className="h-32 rounded-[2rem] bg-zinc-900/60 animate-pulse" />
+                    ))}
+                </div>
+            ) : shown.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-24 text-center">
+                    <div className="size-20 rounded-full bg-zinc-900 flex items-center justify-center mb-4">
+                        <Calendar size={28} className="text-zinc-600" />
+                    </div>
+                    <p className="font-bold text-zinc-400 text-lg">No {activeTab} bookings</p>
+                    <p className="text-zinc-600 text-sm mt-1">
+                        {activeTab === 'pending' ? 'New customer requests will appear here.' : 'Nothing here yet.'}
+                    </p>
+                </div>
+            ) : (
+                <div className="space-y-4">
+                    {shown.map(booking => (
+                        <BookingCard
+                            key={booking.id}
+                            booking={booking}
+                            staffList={staffList}
+                            onAction={handleAction}
+                            expanded={expandedId === booking.id}
+                            onToggle={() => setExpandedId(expandedId === booking.id ? null : booking.id)}
+                            actionLoading={actionLoading}
+                        />
+                    ))}
+                </div>
+            )}
         </div>
     );
 }
 
-const ShiftCard = ({ name, role, status, color }) => (
-    <div className="flex items-center justify-between group">
-        <div className="flex items-center gap-4">
-            <div className="relative w-12 h-12 rounded-full border border-gold/10 p-0.5 overflow-hidden">
-                <div className="w-full h-full rounded-full bg-zinc-800 bg-cover bg-center" style={{ backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuCgRhEXjnRlEVNCcMQqYowypYz-0pZ8dUeaXgqmEwDPR7onwYbJk3cWQmiDgzellNITg5K4vs8_HHPgIjp5Rb_Em8UEKPU44OVXkmyiG55Ih1Nluag_yOknszY9dvYPO14XNz7126CA4kj6J7p1m_qY17k4CAQCgHinywCMsjFgDCoqzE_Rq9dt2qbk0ly8DYgDc5qzy99Y_3BldWP2rgHLyJOwmOoXhICbVxU9HV55b8VyZeWvqvdQDcKPrI991FUOrhCc7foaPT4a")' }} />
-                <div className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-background-dark ${color}`} />
+function StatCard({ icon, label, value, color, bg, urgent }) {
+    return (
+        <div className={`bg-zinc-900/60 border ${urgent ? 'border-amber-400/30' : 'border-white/5'} rounded-[2rem] p-7 relative overflow-hidden`}>
+            {urgent && <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-amber-400/0 via-amber-400 to-amber-400/0" />}
+            <div className={`size-12 rounded-2xl ${bg} ${color} flex items-center justify-center mb-5`}>
+                {icon}
             </div>
-            <div>
-                <p className="text-sm font-bold text-white group-hover:text-primary transition-colors">{name}</p>
-                <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">{role}</p>
-            </div>
+            <p className="text-3xl font-black text-white mb-1">{value}</p>
+            <p className="text-xs text-zinc-500 font-bold uppercase tracking-widest">{label}</p>
         </div>
-        <div className="flex flex-col items-end">
-            <span className="text-[9px] font-black text-zinc-600 uppercase tracking-tighter">{status}</span>
-        </div>
-    </div>
-);
+    );
+}
 
-const AppointmentCard = ({ time, client, guest, service, duration, practitioner }) => (
-    <div className="bg-zinc-900/40 border border-white/5 rounded-[2rem] p-8 flex items-center justify-between group hover:border-primary/20 hover:bg-primary/[0.02] transition-all duration-500 cursor-pointer shadow-xl hover:shadow-primary/5">
-        <div className="flex items-center gap-8">
-            <div className="flex flex-col items-center min-w-[100px]">
-                <span className="material-symbols-outlined text-primary text-3xl mb-2">schedule</span>
-                <span className="font-display font-bold text-lg text-white">{time}</span>
-                <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">{duration}</span>
-            </div>
-            <div className="w-px h-16 bg-white/5" />
-            <div>
-                <div className="flex items-center gap-3 mb-2">
-                    <h4 className="font-display font-bold text-2xl text-white">{client}</h4>
-                    <span className="text-[9px] px-2 py-0.5 rounded-full border border-gold/20 text-gold uppercase font-black">{guest}</span>
-                </div>
-                <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-2 bg-primary/10 px-3 py-1 rounded-full border border-primary/20">
-                        <span className="material-symbols-outlined text-primary text-sm">spa</span>
-                        <span className="text-[10px] font-bold text-primary uppercase tracking-widest">{service}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-zinc-500">
-                        <span className="material-symbols-outlined text-sm">person</span>
-                        <span className="text-[10px] font-bold uppercase tracking-widest">{practitioner}</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div className="opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
-            <button className="p-3 bg-white/5 hover:bg-white/10 rounded-full text-zinc-400 hover:text-white transition-all">
-                <span className="material-symbols-outlined">edit</span>
-            </button>
-            <button className="p-3 bg-white/5 hover:bg-white/10 rounded-full text-zinc-400 hover:text-white transition-all">
-                <span className="material-symbols-outlined">more_vert</span>
-            </button>
-        </div>
-    </div>
-);
+function BookingCard({ booking, staffList, onAction, expanded, onToggle, actionLoading }) {
+    const config = STATUS_CONFIG[booking.status] || STATUS_CONFIG.PENDING;
+    const isPending = booking.status === 'PENDING';
+    const isConfirmed = booking.status === 'ACCEPTED';
+    const isDone = booking.status === 'COMPLETED' || booking.status === 'CANCELLED' || booking.status === 'DENIED';
+    const isLoading = (id) => actionLoading === booking.id + id;
+    const [selectedStaff, setSelectedStaff] = useState(booking.staffId || '');
 
-const MobileAppointmentCard = ({ time, client, service, status, active }) => (
-    <div className={`p-5 rounded-2xl flex items-center justify-between ${active ? 'bg-primary text-white shadow-xl shadow-primary/20' : 'bg-zinc-900/40 border border-white/5'}`}>
-        <div className="flex items-center gap-4">
-            <div className={`flex flex-col items-center justify-center size-12 rounded-xl ${active ? 'bg-white/20' : 'bg-zinc-800'}`}>
-                <span className="font-bold text-sm">{time.split(' ')[0]}</span>
-                <span className="text-[9px] uppercase font-bold opacity-70">{time.split(' ')[1]}</span>
+    return (
+        <div className={`bg-zinc-900/60 border ${isPending ? 'border-primary/20' : isConfirmed ? 'border-green-400/10' : 'border-white/5'} rounded-[2rem] overflow-hidden transition-all duration-300`}>
+            {/* Main Row */}
+            <div className="p-6 flex items-center gap-6">
+                {/* Avatar */}
+                <div className={`size-14 rounded-2xl flex items-center justify-center shrink-0 shadow-lg ${booking.status === 'COMPLETED' ? 'bg-gradient-to-br from-purple-600 to-purple-800 shadow-purple-500/20' :
+                    booking.status === 'CANCELLED' || booking.status === 'DENIED' ? 'bg-zinc-800' :
+                        'bg-gradient-to-br from-primary to-purple-600 shadow-primary/20'
+                    }`}>
+                    <User size={24} className="text-white" />
+                </div>
+
+                {/* Info */}
+                <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                        <h3 className={`font-bold text-lg truncate ${isDone && booking.status !== 'COMPLETED' ? 'text-zinc-500' : 'text-white'}`}>
+                            {booking.customerName}
+                        </h3>
+                        <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full border ${config.color} ${config.bg} ${config.border} whitespace-nowrap`}>
+                            {config.label}
+                        </span>
+                        {isPending && <span className="size-2 bg-amber-400 rounded-full animate-pulse" />}
+                    </div>
+                    <div className="flex items-center gap-4 text-xs text-zinc-500">
+                        <span className="flex items-center gap-1">
+                            <span className="material-symbols-outlined text-primary text-sm">spa</span>
+                            {booking.serviceName}
+                        </span>
+                        <span className="flex items-center gap-1">
+                            <Clock size={12} className="text-primary" /> {booking.time}
+                        </span>
+                        <span className="font-black text-primary text-sm">${booking.price}</span>
+                        {booking.staffName && (
+                            <span className="flex items-center gap-1 font-bold text-zinc-300">
+                                <User size={12} className="text-zinc-500" /> {booking.staffName}
+                            </span>
+                        )}
+                    </div>
+                </div>
+
+                {/* Inline Action Buttons */}
+                <div className="flex items-center gap-2 shrink-0">
+                    {/* PENDING: Accept + Deny */}
+                    {isPending && (
+                        <>
+                            {(!booking.staffId || booking.staffName === 'Anyone') && (
+                                <select
+                                    className="h-11 px-3 rounded-xl bg-zinc-800 text-white text-xs font-bold mr-2 outline-none border border-white/10"
+                                    value={selectedStaff}
+                                    onChange={(e) => setSelectedStaff(e.target.value)}
+                                >
+                                    <option value="">Assign Staff...</option>
+                                    {staffList?.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                                </select>
+                            )}
+                            <ActionBtn
+                                onClick={() => onAction(booking.id, 'ACCEPT', selectedStaff)}
+                                loading={isLoading('ACCEPT')}
+                                disabled={(!booking.staffId || booking.staffName === 'Anyone') && !selectedStaff}
+                                className="bg-green-500 hover:bg-green-400 shadow-lg shadow-green-500/30 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                                icon={<Check size={16} strokeWidth={3} />}
+                                label="Accept"
+                            />
+                            <ActionBtn
+                                onClick={() => onAction(booking.id, 'DENY')}
+                                loading={isLoading('DENY')}
+                                className="bg-red-500/10 hover:bg-red-500 border border-red-500/20 text-red-400 hover:text-white"
+                                icon={<X size={16} strokeWidth={3} />}
+                                label="Deny"
+                            />
+                        </>
+                    )}
+
+                    {/* CONFIRMED: Complete + Cancel */}
+                    {isConfirmed && (
+                        <>
+                            <ActionBtn
+                                onClick={() => onAction(booking.id, 'COMPLETE')}
+                                loading={isLoading('COMPLETE')}
+                                className="bg-purple-500 hover:bg-purple-400 shadow-lg shadow-purple-500/30 text-white"
+                                icon={<CheckCircle size={16} strokeWidth={2} />}
+                                label="Done"
+                            />
+                            <ActionBtn
+                                onClick={() => onAction(booking.id, 'CANCEL')}
+                                loading={isLoading('CANCEL')}
+                                className="bg-zinc-800 hover:bg-red-500/20 border border-white/5 hover:border-red-500/30 text-zinc-400 hover:text-red-400"
+                                icon={<XCircle size={16} strokeWidth={2} />}
+                                label="Cancel"
+                            />
+                        </>
+                    )}
+
+                    {/* Expand toggle */}
+                    <button
+                        onClick={onToggle}
+                        className={`size-11 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 transition-all duration-300 ${expanded ? 'rotate-180' : ''}`}
+                    >
+                        <ChevronDown size={18} />
+                    </button>
+                </div>
             </div>
+
+            {/* Expanded Details */}
+            {expanded && (
+                <div className="px-6 pb-6 pt-0 border-t border-white/5">
+                    <div className="grid grid-cols-2 gap-4 pt-4">
+                        <DetailItem icon={<Calendar size={14} />} label="Date" value={booking.date} />
+                        <DetailItem icon={<Clock size={14} />} label="Time" value={booking.time} />
+                        {booking.staffName && (
+                            <DetailItem icon={<User size={14} />} label="Assigned Staff" value={booking.staffName} />
+                        )}
+                        <DetailItem icon={<span className="material-symbols-outlined text-sm">spa</span>} label="Service" value={booking.serviceName} />
+                        <DetailItem icon={<DollarSign size={14} />} label="Price" value={`$${booking.price}`} />
+                        {booking.completedAt && (
+                            <DetailItem icon={<CheckCircle size={14} />} label="Completed At" value={new Date(booking.completedAt).toLocaleString()} />
+                        )}
+                        {booking.cancelledAt && (
+                            <DetailItem icon={<XCircle size={14} />} label="Cancelled At" value={new Date(booking.cancelledAt).toLocaleString()} />
+                        )}
+                        {booking.cancelledBy && (
+                            <DetailItem icon={<User size={14} />} label="Cancelled By" value={booking.cancelledBy === 'vendor' ? 'Salon' : 'Customer'} />
+                        )}
+                        {booking.sharePantry && (
+                            <div className="col-span-2">
+                                <DetailItem
+                                    icon={<span className="material-symbols-outlined text-sm">inventory_2</span>}
+                                    label="Pantry Shared"
+                                    value="Customer's product list is available"
+                                    highlight
+                                />
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function ActionBtn({ onClick, loading, disabled, className, icon, label }) {
+    return (
+        <button
+            onClick={onClick}
+            disabled={loading || disabled}
+            title={label}
+            className={`h-11 px-4 rounded-xl flex items-center gap-2 transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none text-xs font-bold ${className}`}
+        >
+            {loading ? <div className="size-4 border-2 border-current/30 border-t-current rounded-full animate-spin" /> : icon}
+            <span className="hidden lg:inline">{label}</span>
+        </button>
+    );
+}
+
+function DetailItem({ icon, label, value, highlight }) {
+    return (
+        <div className={`flex items-start gap-3 p-3 rounded-xl ${highlight ? 'bg-primary/5 border border-primary/10' : 'bg-white/5'}`}>
+            <div className={`mt-0.5 ${highlight ? 'text-primary' : 'text-zinc-500'}`}>{icon}</div>
             <div>
-                <h4 className="font-display font-bold text-base leading-tight">{client}</h4>
-                <p className={`text-xs ${active ? 'text-white/80' : 'text-zinc-500'}`}>{service}</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">{label}</p>
+                <p className={`text-sm font-bold mt-0.5 ${highlight ? 'text-primary' : 'text-white'}`}>{value}</p>
             </div>
         </div>
-        <div className={`size-3 rounded-full ${status === 'Checked In' ? 'bg-emerald-400' : 'bg-zinc-600'}`}></div>
-    </div>
-);
+    );
+}
